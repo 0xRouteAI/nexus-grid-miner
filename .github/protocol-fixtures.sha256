@@ -1,0 +1,7 @@
+437698a50dbf8bd6123e34ce21369860eab6ed9bdf471d13b0ab340a0b932a64  agent-go/internal/protocol/testdata/wire/catalog.json
+18accabf038621f72fb9ce9f39a8993a2325482112fae04594fd7d600fff3b45  agent-go/internal/protocol/testdata/wire/eip191.txt
+8aac662ab3f2f872c9c07021d72ce1bb6f670d06157ab3cc9cd789962a289b64  agent-go/internal/protocol/testdata/wire/heartbeat.json
+14ae2af5246583901442494eeb5e7ff5579fa38bbb0b41d9dcc25fa287f490ec  agent-go/internal/protocol/testdata/wire/register.json
+7e06dc831bbef162187338a2f2c79973ba215f98d4367b13e3c4b61ac80f4a2f  agent-go/internal/protocol/testdata/wire/result_err.json
+f1fa96b8c7d482eb8b309b73610c9a1530da9d380f290f96217d5a1f2cdcd826  agent-go/internal/protocol/testdata/wire/result_ok.json
+a1c00be8f1de60d23453d2508155949145c08a553c6e2d1cf368e2ca8d83d806  agent-go/internal/protocol/testdata/wire/task.json
