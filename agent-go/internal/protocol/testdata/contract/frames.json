@@ -1,0 +1,83 @@
+{
+  "contract_version": "1.0.0",
+  "source": "NEXUS-GRID/api/ws/v1/frames.schema.json and NEXUS-GRID/api/ws/v2/frames.schema.json",
+  "frames": {
+    "register": {
+      "direction": "miner_to_server",
+      "go_type": "Register",
+      "consumed_v1": [
+        "type",
+        "wallet",
+        "gpu_model",
+        "vram_mb",
+        "models",
+        "model_versions",
+        "agent_version",
+        "node_id",
+        "signature_challenge",
+        "signature_issued_at",
+        "signature"
+      ],
+      "ignored_v1": ["mock"],
+      "consumed_v2_added": ["protocol_version"],
+      "ignored_v2_added": ["features"]
+    },
+    "registered": {
+      "direction": "server_to_miner",
+      "go_type": "ServerMessage",
+      "consumed_v1": ["type", "reputation", "heartbeat_secs", "server_time"],
+      "ignored_v1": ["miner_id", "wallet", "capabilities"],
+      "consumed_v2_added": ["protocol_version"],
+      "ignored_v2_added": ["features"]
+    },
+    "heartbeat": {
+      "direction": "miner_to_server",
+      "go_type": "Heartbeat",
+      "consumed_v1": ["type", "inflight", "ts"],
+      "ignored_v1": [],
+      "consumed_v2_added": [],
+      "ignored_v2_added": []
+    },
+    "task": {
+      "direction": "server_to_miner",
+      "go_type": "ServerMessage",
+      "consumed_v1": [
+        "type",
+        "task_id",
+        "capability",
+        "model",
+        "version",
+        "backend",
+        "payload",
+        "deadline_ms"
+      ],
+      "ignored_v1": [],
+      "consumed_v2_added": [],
+      "ignored_v2_added": []
+    },
+    "result": {
+      "direction": "miner_to_server",
+      "go_type": "ClientResult",
+      "consumed_v1": ["type", "task_id", "ok", "latency_ms", "result", "error"],
+      "ignored_v1": [],
+      "consumed_v2_added": [],
+      "ignored_v2_added": ["usage"]
+    },
+    "error": {
+      "direction": "server_to_miner",
+      "go_type": "ServerMessage",
+      "consumed_v1": ["type", "message", "fatal"],
+      "ignored_v1": [],
+      "consumed_v2_added": [],
+      "ignored_v2_added": []
+    },
+    "pong": {
+      "direction": "server_to_miner",
+      "go_type": "ServerMessage",
+      "consumed_v1": ["type", "server_time"],
+      "ignored_v1": [],
+      "consumed_v2_added": [],
+      "ignored_v2_added": []
+    }
+  }
+}

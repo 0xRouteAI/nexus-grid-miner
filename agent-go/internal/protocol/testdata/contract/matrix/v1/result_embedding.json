@@ -1,0 +1,19 @@
+{
+  "type": "result",
+  "task_id": "task-3",
+  "ok": true,
+  "latency_ms": 9,
+  "result": {
+    "embeddings": [
+      [
+        0.0123,
+        -0.0441,
+        0.5
+      ]
+    ],
+    "usage": {
+      "prompt_tokens": 7,
+      "total_tokens": 7
+    }
+  }
+}

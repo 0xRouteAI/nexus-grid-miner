@@ -1,0 +1,15 @@
+{
+  "type": "registered",
+  "protocol_version": 2,
+  "features": [
+    "usage"
+  ],
+  "miner_id": "0x1111111111111111111111111111111111111111",
+  "wallet": "0x1111111111111111111111111111111111111111",
+  "reputation": 80,
+  "heartbeat_secs": 20,
+  "server_time": 1768500000,
+  "capabilities": [
+    "rerank"
+  ]
+}

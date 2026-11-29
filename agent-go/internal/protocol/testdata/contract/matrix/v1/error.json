@@ -1,0 +1,5 @@
+{
+  "type": "error",
+  "message": "register.models is empty",
+  "fatal": true
+}

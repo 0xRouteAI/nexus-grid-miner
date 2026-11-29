@@ -1,0 +1,65 @@
+{
+  "contract": "nexus-grid-ws",
+  "from": 1,
+  "to": 2,
+  "compatible": true,
+  "frames": {
+    "error": {
+      "added_properties": [],
+      "removed_properties": [],
+      "required_added": [],
+      "required_removed": [],
+      "type_changes": []
+    },
+    "heartbeat": {
+      "added_properties": [],
+      "removed_properties": [],
+      "required_added": [],
+      "required_removed": [],
+      "type_changes": []
+    },
+    "pong": {
+      "added_properties": [],
+      "removed_properties": [],
+      "required_added": [],
+      "required_removed": [],
+      "type_changes": []
+    },
+    "register": {
+      "added_properties": [
+        "features",
+        "protocol_version"
+      ],
+      "removed_properties": [],
+      "required_added": [],
+      "required_removed": [],
+      "type_changes": []
+    },
+    "registered": {
+      "added_properties": [
+        "features",
+        "protocol_version"
+      ],
+      "removed_properties": [],
+      "required_added": [],
+      "required_removed": [],
+      "type_changes": []
+    },
+    "result": {
+      "added_properties": [
+        "usage"
+      ],
+      "removed_properties": [],
+      "required_added": [],
+      "required_removed": [],
+      "type_changes": []
+    },
+    "task": {
+      "added_properties": [],
+      "removed_properties": [],
+      "required_added": [],
+      "required_removed": [],
+      "type_changes": []
+    }
+  }
+}
