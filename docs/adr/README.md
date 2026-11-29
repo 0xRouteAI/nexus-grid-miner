@@ -4,5 +4,5 @@
 
 - [GPU 与 NVML 兼容](0001-gpu-detection.md)
 - [Runtime 生命周期与制品完整性](0002-runtime-and-model-integrity.md)
-- [Desktop、IPC 与 Agent 生命周期](0003-desktop-lifecycle.md)
+- [Desktop、IPC 与 Agent 生命周期](0003-desktop-lifecycle.md)（已否决 2026-11-29）
 - [平台契约与 Miner 验证](0004-platform-compatibility.md)

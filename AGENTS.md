@@ -12,13 +12,13 @@
 
 目标架构以平台仓库 `docs/reference/NEXUS_GRID_TECHNICAL_DESIGN_V1.1.md` 中可追溯的 V1.1 条款为准。缺失章节内容待来源确认。
 
-当前基线为 Go 1.24 Agent 使用 WebSocket 与平台通信，通过 HTTP 调用 TEI。当前使用 Compose 管理容器，用 `nvidia-smi` 探测 GPU。Go 模块在 `agent-go/`，入口是 `agent-go/cmd/agent/`。V1.1 目标为 Go Agent、Wails 和 Vue 3 Desktop、Docker Go SDK、NVIDIA NVML，以及受限本地 IPC。关闭 Desktop UI 后后台 Agent 必须继续运行。冻结现有依赖和平台，新增框架、构建工具、基础设施及公共契约变更须先取得 ADR 批准。保持模块化单体及独立 Miner。两仓分别管理 Git、构建、测试和交付，禁止跨仓相对路径依赖和直接共享数据库。禁止未经批准引入 React、Next.js、shadcn/ui、重复 UI 框架、gRPC、Kafka、NATS 或微服务通信框架。
+当前基线为 Go 1.24 Agent 使用 WebSocket 与平台通信，通过 HTTP 调用 TEI。当前使用 Compose 管理容器，用 `nvidia-smi` 探测 GPU。Go 模块在 `agent-go/`，入口是 `agent-go/cmd/agent/`。V1.1 目标为 Go Agent、Docker Go SDK 与 NVIDIA NVML。不提供 Desktop 客户端与本地 IPC（2026-11-29 维护者决定移除，否决记录见 [ADR 0003](docs/adr/0003-desktop-lifecycle.md)）。冻结现有依赖和平台，新增框架、构建工具、基础设施及公共契约变更须先取得 ADR 批准。保持模块化单体及独立 Miner。两仓分别管理 Git、构建、测试和交付，禁止跨仓相对路径依赖和直接共享数据库。禁止未经批准引入 React、Next.js、shadcn/ui、重复 UI 框架、gRPC、Kafka、NATS 或微服务通信框架。
 
 代码风格、命名、模块依赖、接口和数据变更规则见 [CONVENTIONS.md](docs/CONVENTIONS.md)。敏感值只能在获准的位置配置。现行开发命令和安全边界见 [开发与运行手册](docs/runbooks/DEVELOPMENT.md)。
 
 ## 领域规范
 
-- [产品范围](docs/PRODUCT.md)、[模块架构](docs/ARCHITECTURE.md)和 [Miner 专项规范](docs/miner/README.md)定义 Agent、GPU、Runtime 和 Desktop 边界。
+- [产品范围](docs/PRODUCT.md)、[模块架构](docs/ARCHITECTURE.md)和 [Miner 专项规范](docs/miner/README.md)定义 Agent、GPU 与 Runtime 边界。
 - [契约](docs/API_STANDARDS.md)、[安全](docs/SECURITY.md)、[测试](docs/TESTING.md)和[部署](docs/DEPLOYMENT.md)定义交付标准。
 - [路线图](docs/ROADMAP.md)与 [ADR](docs/adr/README.md)记录目标、偏差与独立立项条件。Miner 数据归本地运行所有者管理，禁止访问平台数据库。
 - [MVP V1.0 Miner 验收标准](docs/mvp/MINER_ACCEPTANCE_CRITERIA.md)定义真实 GPU、首发 OS 与发布证据。

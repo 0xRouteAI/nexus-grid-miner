@@ -4,7 +4,7 @@
 
 每项 Issue 由该项的主责 Agent 起草：需求核对、代码调查、架构设计、任务拆解，写明允许和禁止路径、依赖、验收标准与测试命令。用户批准 Issue 后才派发。执行 Agent 读取根与模块规范，核对任务范围，在隔离目录修改、验证、提交 PR 并报告结果。高风险 PR 的 Reviewer 必须独立于作者，评审记录保留在 PR 中。维护者承担授权及合并责任。
 
-可按能力选择执行 Agent。Wails/Vue Desktop 优先 Cursor；Miner Agent、Go、协议与签名优先 Claude Code。独立评审使用不同于开发者的 Agent，人工审批按仓库权限执行。`agent:claude`、`agent:cursor`、`agent:any` 供任务路由，派发由用户或执行系统完成。
+可按能力选择执行 Agent。Nuxt/Vue 前端优先 Cursor；Miner Agent、Go、协议与签名优先 Claude Code。独立评审使用不同于开发者的 Agent，人工审批按仓库权限执行。`agent:claude`、`agent:cursor`、`agent:any` 供任务路由，派发由用户或执行系统完成。
 
 ## 任务执行
 
