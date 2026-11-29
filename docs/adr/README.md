@@ -6,3 +6,4 @@
 - [Runtime 生命周期与制品完整性](0002-runtime-and-model-integrity.md)
 - [Desktop、IPC 与 Agent 生命周期](0003-desktop-lifecycle.md)（已否决 2026-11-29）
 - [平台契约与 Miner 验证](0004-platform-compatibility.md)
+- [本地状态与 SQLite 驱动](0005-local-state-sqlite.md)

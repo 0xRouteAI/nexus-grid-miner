@@ -12,6 +12,8 @@ import (
 	"math/rand"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -19,6 +21,7 @@ import (
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/config"
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/engine"
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/gpu"
+	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/localstate"
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/protocol"
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/signing"
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/wsclient"
@@ -81,6 +84,19 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	// Local state is fail-closed: a database that cannot be opened or fails
+	// its integrity check means the agent must not take tasks. Losing state
+	// would risk replaying work or losing acknowledged receipt evidence.
+	statePath := localStatePath()
+	state, err := localstate.Open(ctx, statePath)
+	if err != nil {
+		slog.Error("local state unavailable; refusing to serve tasks",
+			"path", statePath, "err", err)
+		os.Exit(1)
+	}
+	defer state.Close()
+	slog.Info("local state ready", "path", statePath, "schema_version", localstate.SchemaVersion)
 
 	sup := &supervisor{cfg: cfg, info: info}
 	// Nodes come and go freely: a backend that is still starting (TEI loads
@@ -268,6 +284,20 @@ func (s *supervisor) watch(connCtx context.Context, reconnect context.CancelFunc
 			}
 		}
 	}
+}
+
+// localStatePath resolves the SQLite file. LOCAL_STATE_PATH wins; otherwise
+// the agent uses its user cache directory, which is writable in the container
+// (/app is the home of the non-root runtime user) and needs no volume for the
+// single-container restart path.
+func localStatePath() string {
+	if path := strings.TrimSpace(os.Getenv("LOCAL_STATE_PATH")); path != "" {
+		return path
+	}
+	if dir, err := os.UserCacheDir(); err == nil && dir != "" {
+		return filepath.Join(dir, "nexus-grid", "miner", "localstate.db")
+	}
+	return filepath.Join("data", "localstate.db")
 }
 
 // initLogging emits structured logs. Verbosity is controlled by LOG_LEVEL
