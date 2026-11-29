@@ -1,0 +1,63 @@
+name: 工程任务
+description: 记录工程任务的授权范围与验收
+body:
+  - type: input
+    id: task_id
+    attributes:
+      label: Task ID
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: 任务目标
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: 执行 Agent
+    validations:
+      required: true
+  - type: textarea
+    id: allowed
+    attributes:
+      label: 允许修改路径
+    validations:
+      required: true
+  - type: textarea
+    id: forbidden
+    attributes:
+      label: 禁止修改路径
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: 依赖任务
+    validations:
+      required: true
+  - type: textarea
+    id: standards
+    attributes:
+      label: 技术规范与 ADR
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收标准
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: 测试命令
+    validations:
+      required: true
+  - type: textarea
+    id: deliverables
+    attributes:
+      label: 交付物
+    validations:
+      required: true

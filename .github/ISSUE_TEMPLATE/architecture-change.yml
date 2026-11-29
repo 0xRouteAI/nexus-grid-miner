@@ -1,0 +1,69 @@
+name: 架构变更申请
+description: 申请技术栈、公共契约或其他高风险变更
+body:
+  - type: input
+    id: task_id
+    attributes:
+      label: Task ID
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目标、现状与差异
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: 主要执行 Agent
+    validations:
+      required: true
+  - type: textarea
+    id: allowed
+    attributes:
+      label: 允许修改路径
+    validations:
+      required: true
+  - type: textarea
+    id: forbidden
+    attributes:
+      label: 禁止修改路径
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: 依赖任务
+    validations:
+      required: true
+  - type: textarea
+    id: standards
+    attributes:
+      label: 备选方案、技术规范与 ADR
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: 迁移成本、兼容与回滚
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收标准与审批人
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: 测试命令
+    validations:
+      required: true
+  - type: textarea
+    id: deliverables
+    attributes:
+      label: 交付物
+    validations:
+      required: true
