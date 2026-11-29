@@ -28,3 +28,5 @@
 在 `agent-go/` 运行 `go vet ./...` 和 `go test -race ./...`。TEI 使用测试替身。 相关联的集成测试与运行前置条件见 [开发与运行手册](docs/runbooks/DEVELOPMENT.md)。
 
 一个任务一个主要 Agent，使用独立分支及隔离工作目录。保留已有工作区改动。禁止直接向 `main` 提交或推送，禁止绕过 CI、删除测试或自行扩大范围。通过 PR 交付，记录验证命令及输出，未执行项标注 `Not run` 并说明原因。高风险 PR 必须由独立 Reviewer 审查。合并时确认 PR head 对应的 CI 为绿色，并使用 `gh pr merge --match-head-commit <reviewed-sha>`。详见 [AI_DEVELOPMENT.md](docs/AI_DEVELOPMENT.md)。
+
+本地防线：运行一次 `git config core.hooksPath .githooks`，之后 `pre-push` 会拒绝直推 `main`。该 hook 只在本地生效，`--no-verify` 可绕过；服务端由 main 上的 ruleset 兜底（禁止直推、禁止强推、要求 PR 与 CI）。
