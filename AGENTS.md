@@ -1,0 +1,21 @@
+# Nexus Grid 工程宪法
+
+规范版本 **0.1.0**。变更记录见 [ENGINEERING_CHANGELOG.md](docs/ENGINEERING_CHANGELOG.md)。
+
+## 规则层级与任务权限
+
+本文件是本仓所有开发者与 AI Agent 的统一入口。根规则在整个仓库生效。子目录规则只在所属目录内补充更严格的约束。规则冲突、范围不明或需要例外时，保持现场并提交架构变更申请。
+
+每项工作必须有 Issue 或维护者认可的等价任务记录，写明允许和禁止修改的路径。允许路径还须符合模块边界和维护权限。新增改动范围必须先更新任务并取得维护者批准。Agent 的文件、工具、远端及生产权限以实际授权为限。
+
+## 技术栈与边界
+
+当前基线为 Go 1.24 Agent 使用 WebSocket 与平台通信，通过 HTTP 调用 TEI。当前使用 Compose 管理容器，用 `nvidia-smi` 探测 GPU。Go 模块在 `agent-go/`，入口是 `agent-go/cmd/agent/`。 V1.1 目标为 Go Agent、Wails 和 Vue 3 Desktop、Docker Go SDK、NVIDIA NVML，以及受限本地 IPC。关闭 Desktop UI 后后台 Agent 必须继续运行。 冻结现有依赖和平台，新增框架、构建工具、基础设施及公共契约变更须先取得 ADR 批准。保持模块化单体及独立 Miner。两仓分别管理 Git、构建、测试和交付，禁止跨仓相对路径依赖和直接共享数据库。禁止未经批准引入 React、Next.js、shadcn/ui、重复 UI 框架、gRPC、Kafka、NATS 或微服务通信框架。
+
+代码风格、命名、模块依赖、接口和数据变更规则见 [CONVENTIONS.md](docs/CONVENTIONS.md)。敏感值只能在获准的位置配置。现行开发命令和安全边界见 [开发与运行手册](docs/runbooks/DEVELOPMENT.md)。
+
+## 检查与交付
+
+在 `agent-go/` 运行 `go vet ./...` 和 `go test -race ./...`。TEI 使用测试替身。 相关联的集成测试与运行前置条件见 [开发与运行手册](docs/runbooks/DEVELOPMENT.md)。
+
+一个任务一个主要 Agent，使用独立分支及隔离工作目录。保留已有工作区改动。禁止直接向 `main` 提交或推送，禁止绕过 CI、删除测试或自行扩大范围。通过 PR 交付，记录验证命令及输出，未执行项标注 `Not run` 并说明原因。高风险 PR 必须由独立 Reviewer 审查。合并时确认 PR head 对应的 CI 为绿色，并使用 `gh pr merge --match-head-commit <reviewed-sha>`。详见 [AI_DEVELOPMENT.md](docs/AI_DEVELOPMENT.md)。

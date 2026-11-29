@@ -1,0 +1,9 @@
+# Repository owner. Confirm team delegates before changing required ownership.
+* @0xRouteAI
+/AGENTS.md @0xRouteAI
+/docs/ @0xRouteAI
+/.github/ @0xRouteAI
+/agent-go/ @0xRouteAI
+/docker-compose*.yml @0xRouteAI
+/start.ps1 @0xRouteAI
+/stop.ps1 @0xRouteAI
