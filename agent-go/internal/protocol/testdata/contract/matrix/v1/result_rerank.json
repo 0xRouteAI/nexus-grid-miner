@@ -1,0 +1,18 @@
+{
+  "type": "result",
+  "task_id": "task-1",
+  "ok": true,
+  "latency_ms": 12,
+  "result": {
+    "results": [
+      {
+        "index": 0,
+        "relevance_score": 0.98
+      },
+      {
+        "index": 1,
+        "relevance_score": 0.01
+      }
+    ]
+  }
+}

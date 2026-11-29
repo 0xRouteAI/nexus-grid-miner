@@ -1,0 +1,33 @@
+{
+  "contract": "nexus-grid",
+  "version": "1.0.0",
+  "endpoint": "/ws/miner",
+  "wire_versions": [1, 2],
+  "latest_wire_version": 2,
+  "source": {
+    "repository": "0xRouteAI/NEXUS-GRID",
+    "path": "api/",
+    "version_file": "api/VERSION",
+    "commit": "c9c406ef65a1334752d8236b3a16544c8318caf0"
+  },
+  "published": {
+    "ws_compat_report.json": "9cae60a3b8b498d9c3dff3c07fd5b04085e9e59fef43635d09ef09ff55907a37",
+    "ws_v1_manifest.json": "8d64ebfa75d250ac81348c3b0b5c7259d71fe1aff227b0ade97f8378dbca5681",
+    "ws_v2_manifest.json": "f08f94f27e682b57a1d7d7333c6916a2aaf8b73cfe96fcb4909b52e3abf69421"
+  },
+  "mirrored_wire": {
+    "catalog.json": "437698a50dbf8bd6123e34ce21369860eab6ed9bdf471d13b0ab340a0b932a64",
+    "eip191.txt": "18accabf038621f72fb9ce9f39a8993a2325482112fae04594fd7d600fff3b45",
+    "heartbeat.json": "8aac662ab3f2f872c9c07021d72ce1bb6f670d06157ab3cc9cd789962a289b64",
+    "register.json": "14ae2af5246583901442494eeb5e7ff5579fa38bbb0b41d9dcc25fa287f490ec",
+    "result_err.json": "7e06dc831bbef162187338a2f2c79973ba215f98d4367b13e3c4b61ac80f4a2f",
+    "result_ok.json": "f1fa96b8c7d482eb8b309b73610c9a1530da9d380f290f96217d5a1f2cdcd826",
+    "task.json": "a1c00be8f1de60d23453d2508155949145c08a553c6e2d1cf368e2ca8d83d806"
+  },
+  "upstream_artifacts_note": "Recorded from the source commit for traceability. The control-plane contract module verifies these files; public miner CI cannot read that private repository, so it verifies only the published copies and mirrored wire fixtures above.",
+  "upstream_artifacts": {
+    "openapi/nexus-grid.v1.yaml": "a13639ff0903c412b5b386bf6f99d9e489304e7c31a592951152849b834cae69",
+    "ws/v1/frames.schema.json": "49ae6a2bedf7af253c43d4f68e2dfc9582fc8c9b55b8cc46a13f46e20cc2fe11",
+    "ws/v2/frames.schema.json": "001e695c6fa91ab4f228c7d4fa90d6adaba6534f69b462b194ecc8aa77b7fa5f"
+  }
+}

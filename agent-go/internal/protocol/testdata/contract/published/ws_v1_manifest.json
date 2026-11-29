@@ -1,0 +1,21 @@
+{
+  "contract": "nexus-grid-ws",
+  "version": 1,
+  "status": "frozen",
+  "endpoint": "/ws/miner",
+  "encoding": "text",
+  "schema": "frames.schema.json",
+  "frames": {
+    "miner_to_server": [
+      "register",
+      "heartbeat",
+      "result"
+    ],
+    "server_to_miner": [
+      "registered",
+      "task",
+      "error",
+      "pong"
+    ]
+  }
+}
