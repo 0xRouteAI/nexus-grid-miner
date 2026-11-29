@@ -1,6 +1,6 @@
 # Miner 接口与契约消费
 
-平台拥有 HTTP OpenAPI、WS JSON Schema、错误码、协议版本和模型配置 Schema。当前实现依据是 [接口说明](INTERFACES.md)、protocol Go 类型及测试样例。平台发布后使用固定版本的可读制品，测试以独立检出或显式输入运行。
+平台负责 HTTP OpenAPI、WS JSON Schema、错误码、协议版本和模型配置 Schema 的权威定义。OpenAPI、WS JSON Schema 和模型配置 Schema 属于待发布目标。当前实现依据是 [接口说明](INTERFACES.md)、protocol Go 类型及测试样例。平台发布后使用固定版本的可读制品，测试以独立检出或显式输入运行。
 
 - 平台目录是 REST/JSON。Runtime 是由本地主体配置的受支持 HTTP API。Agent 对请求体、结果、deadline 和错误做边界检查。
 - 生产使用 WSS 和证书校验。Miner 依据现有版本协商、安全签名、钱包与节点 ID 注册，维持心跳和退避重连。
