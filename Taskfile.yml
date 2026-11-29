@@ -1,0 +1,61 @@
+version: "3"
+
+# Reproducible local entry points for the repository gates. CI runs the same
+# scripts under .github/scripts, so `task verify` and CI cannot drift apart.
+# The scripts are POSIX sh: run this from WSL/Linux (not native PowerShell).
+
+vars:
+  GO_DIR: agent-go
+  ALLOWED_PATHS: ""
+
+tasks:
+  default:
+    desc: Run the full local gate set
+    cmds:
+      - task: verify
+
+  verify:
+    desc: Build, vet, race tests, architecture, protocol and gate self-tests
+    cmds:
+      - task: verify:go
+      - task: verify:architecture
+      - task: verify:protocol
+      - task: self-test
+
+  verify:go:
+    desc: Go build, gofmt, vet and race tests
+    cmds:
+      - cd {{.GO_DIR}} && go build ./...
+      - |
+        out=$(cd {{.GO_DIR}} && gofmt -l .)
+        if [ -n "$out" ]; then
+          printf 'gofmt required:\n%s\n' "$out" >&2
+          exit 1
+        fi
+      - cd {{.GO_DIR}} && go vet ./...
+      - cd {{.GO_DIR}} && go test -race ./...
+
+  verify:architecture:
+    desc: Forbidden dependencies and package-direction gate
+    cmds:
+      - sh .github/scripts/check-architecture.sh
+
+  verify:protocol:
+    desc: Pinned wire fixtures and protocol tests
+    cmds:
+      - sh .github/scripts/check-protocol.sh
+
+  verify:compose:
+    desc: Compose profiles, bootstrap and network topology (needs Docker)
+    cmds:
+      - sh .github/scripts/check-compose.sh
+
+  verify:scope:
+    desc: 'Require changed files to match ALLOWED_PATHS, e.g. task verify:scope ALLOWED_PATHS="AGENTS.md .github/"'
+    cmds:
+      - ALLOWED_PATHS='{{.ALLOWED_PATHS}}' sh .github/scripts/check-scope.sh
+
+  self-test:
+    desc: Negative controls that prove the gates reject violations
+    cmds:
+      - sh .github/scripts/self-test.sh

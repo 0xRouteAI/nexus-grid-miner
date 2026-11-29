@@ -27,6 +27,24 @@
 
 在 `agent-go/` 运行 `go vet ./...` 和 `go test -race ./...`。TEI 使用测试替身。 相关联的集成测试与运行前置条件见 [开发与运行手册](docs/runbooks/DEVELOPMENT.md)。
 
-一个任务一个主要 Agent，使用独立分支及隔离工作目录。保留已有工作区改动。禁止直接向 `main` 提交或推送，禁止绕过 CI、删除测试或自行扩大范围。通过 PR 交付，记录验证命令及输出，未执行项标注 `Not run` 并说明原因。高风险 PR 必须由独立 Reviewer 审查。合并时确认 PR head 对应的 CI 为绿色，并使用 `gh pr merge --match-head-commit <reviewed-sha>`。详见 [AI_DEVELOPMENT.md](docs/AI_DEVELOPMENT.md)。
+### 门禁入口
+
+仓库门禁脚本在 `.github/scripts/`，`Taskfile.yml` 汇总本地入口；CI 运行同一组脚本（WSL/Linux）。
+
+```bash
+task verify          # build、gofmt、vet、race 测试、架构与协议门禁、负向自检
+task verify:compose  # 两种 COMPOSE_PROFILES、bootstrap、网络与端口边界（需要 Docker）
+task verify:scope ALLOWED_PATHS="AGENTS.md .github/ Taskfile.yml"
+sh .github/scripts/self-test.sh   # 证明每个门禁会拒绝违规输入
+```
+
+- `check-scope.sh`：PR 正文必须有一行 `Allowed-Paths: <空格分隔路径>`（目录以 `/` 结尾）；变更文件必须全部落在此列表内。`.env`、私钥等路径始终拒绝。
+- `check-architecture.sh`：禁止跨仓导入、平台数据库驱动、gRPC/Kafka/NATS/HTTP 框架和相对 `replace`；`protocol`、`gpu`、`signing` 不得依赖传输或运行时层。
+- `check-protocol.sh`：校验 `agent-go/internal/protocol/testdata/wire/` 的固定 SHA-256 并运行协议测试。跨仓字节一致性由平台仓库的 wire job 验证；更新清单必须与 fixture 变更一起审查。
+- `check-compose.sh`：每个模型 profile 仅启动 agent 与该模型推理容器，bootstrap 不启动 agent，推理网络内部且无发布端口，agent 同时接入 inference 与 egress。
+
+门禁脚本与其自检是交付规则的一部分。修改门禁必须在本任务允许路径内，并在 PR 中附正常输入与违规输入的输出。
+
+一个任务一个主要 Agent，使用独立分支及隔离工作目录。保留已有工作区改动。禁止直接向 `main` 提交或推送，禁止绕过 CI、删除测试或自行扩大范围。通过 PR 交付，正文须含 `Allowed-Paths:`（见 `.github/pull_request_template.md`），记录验证命令及输出，未执行项标注 `Not run` 并说明原因。高风险 PR 必须由独立 Reviewer 审查。合并时确认 PR head 对应的 CI 为绿色，并使用 `gh pr merge --match-head-commit <reviewed-sha>`。详见 [AI_DEVELOPMENT.md](docs/AI_DEVELOPMENT.md)。
 
 本地防线：运行一次 `git config core.hooksPath .githooks`，之后 `pre-push` 会拒绝直推 `main`。该 hook 只在本地生效，`--no-verify` 可绕过；服务端由 main 上的 ruleset 兜底（禁止直推、禁止强推、要求 PR 与 CI）。

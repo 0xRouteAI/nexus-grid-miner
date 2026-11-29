@@ -22,8 +22,37 @@ jobs:
           go-version: "1.24"
           cache-dependency-path: agent-go/go.sum
       - run: go build ./...
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
       - run: go vet ./...
       - run: go test -race ./...
+
+  gates:
+    name: Engineering gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The PR scope gate diffs the base and head commits.
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache-dependency-path: agent-go/go.sum
+      # Negative controls first: a gate that only ever prints PASS is useless.
+      - name: Gate self-tests
+        run: sh .github/scripts/self-test.sh
+      - name: Architecture boundaries
+        run: sh .github/scripts/check-architecture.sh
+      - name: Protocol fixtures and tests
+        run: sh .github/scripts/check-protocol.sh
+      - name: PR path scope
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: sh .github/scripts/check-scope.sh --base "$BASE_SHA" --head "$HEAD_SHA"
 
   docker:
     name: Docker image and compose
@@ -33,21 +62,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cp .env.example .env
-      # Each model profile starts exactly its own inference container, and the
-      # agent serves the same model.
-      - name: Compose resolves for each model
-        run: |
-          for model in bge-m3 bge-reranker-v2-m3; do
-            services=$(COMPOSE_PROFILES=$model docker compose config --services | sort | tr '\n' ' ')
-            agent_model=$(COMPOSE_PROFILES=$model docker compose config --format json | jq -r '.services.agent.environment.MODEL')
-            echo "$model -> services: $services agent MODEL: $agent_model"
-            test "$agent_model" = "$model"
-            case $model in
-              bge-m3) test "$services" = "agent embeddings " ;;
-              bge-reranker-v2-m3) test "$services" = "agent reranker " ;;
-            esac
-            bootstrap=$(COMPOSE_PROFILES=$model docker compose -f docker-compose.yml -f docker-compose.bootstrap.yml config --services | tr '\n' ' ')
-            echo "bootstrap -> $bootstrap"
-            if echo "$bootstrap" | grep -qw agent; then echo "agent must not start during bootstrap"; exit 1; fi
-          done
+      # Same gate developers run locally: profile services, bootstrap, network
+      # and port boundaries.
+      - name: Compose gate
+        run: sh .github/scripts/check-compose.sh
       - run: COMPOSE_PROFILES=bge-m3 docker compose build agent
