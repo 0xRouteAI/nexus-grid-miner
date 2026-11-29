@@ -21,6 +21,7 @@
 - [产品范围](docs/PRODUCT.md)、[模块架构](docs/ARCHITECTURE.md)和 [Miner 专项规范](docs/miner/README.md)定义 Agent、GPU、Runtime 和 Desktop 边界。
 - [契约](docs/API_STANDARDS.md)、[安全](docs/SECURITY.md)、[测试](docs/TESTING.md)和[部署](docs/DEPLOYMENT.md)定义交付标准。
 - [路线图](docs/ROADMAP.md)与 [ADR](docs/adr/README.md)记录目标、偏差与独立立项条件。Miner 数据归本地运行所有者管理，禁止访问平台数据库。
+- [MVP V1.0 Miner 验收标准](docs/mvp/MINER_ACCEPTANCE_CRITERIA.md)定义真实 GPU、首发 OS 与发布证据。
 
 ## 检查与交付
 
