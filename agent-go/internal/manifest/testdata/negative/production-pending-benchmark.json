@@ -1,0 +1,105 @@
+{
+  "schema": "nexus-grid.model-release.v1",
+  "manifest_version": 1,
+  "status": "production",
+  "published_at": "2026-12-01T00:00:00Z",
+  "models": [
+    {
+      "slug": "bge-m3",
+      "capability": "embedding",
+      "version": "1.0.0",
+      "license": "MIT",
+      "weights": {
+        "source": "huggingface",
+        "repo": "BAAI/bge-m3",
+        "revision": "deadbeef",
+        "files": [
+          {
+            "path": "x",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "runtime": {
+        "backend": "tei-embed",
+        "image_repository": "ghcr.io/huggingface/text-embeddings-inference",
+        "image_by_arch": [
+          {
+            "compute_capability_min": "7.5",
+            "tag": "turing-1.10",
+            "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "compute_capability_max": "7.5"
+          }
+        ],
+        "startup": {
+          "env": {},
+          "args": []
+        }
+      },
+      "hardware": {
+        "min_vram_mb": 6144,
+        "recommended_vram_mb": 8192,
+        "one_model_per_gpu": true
+      },
+      "benchmark": {
+        "status": "pending"
+      }
+    },
+    {
+      "slug": "bge-reranker-v2-m3",
+      "capability": "rerank",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "weights": {
+        "source": "huggingface",
+        "repo": "BAAI/bge-reranker-v2-m3",
+        "revision": "deadbeef",
+        "files": [
+          {
+            "path": "x",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ]
+      },
+      "runtime": {
+        "backend": "tei-rerank",
+        "image_repository": "ghcr.io/huggingface/text-embeddings-inference",
+        "image_by_arch": [
+          {
+            "compute_capability_min": "7.5",
+            "tag": "turing-1.10",
+            "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+            "compute_capability_max": "7.5"
+          }
+        ],
+        "startup": {
+          "env": {},
+          "args": []
+        }
+      },
+      "hardware": {
+        "min_vram_mb": 6144,
+        "recommended_vram_mb": 8192,
+        "one_model_per_gpu": true
+      },
+      "benchmark": {
+        "status": "pending"
+      }
+    }
+  ],
+  "distribution": {
+    "object_store": "r2",
+    "key_prefix": "nexus-grid/manifests/v1/production/",
+    "objects": {
+      "release": "release.json",
+      "signature": "release.json.sig"
+    }
+  },
+  "signature": {
+    "alg": "ed25519",
+    "key_id": "k",
+    "payload": "release.json",
+    "payload_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "signature_b64": "EREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREQ=="
+  }
+}

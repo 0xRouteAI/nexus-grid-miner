@@ -1,0 +1,146 @@
+{
+  "schema": "nexus-grid.model-release.v1",
+  "manifest_version": 1,
+  "status": "test",
+  "published_at": "2026-12-01T00:00:00Z",
+  "issuer": "nexus-grid-platform-test",
+  "models": [
+    {
+      "slug": "bge-m3",
+      "capability": "embedding",
+      "version": "1.0.0",
+      "display_name": "BGE-M3",
+      "license": "MIT",
+      "license_url": "https://huggingface.co/BAAI/bge-m3",
+      "attribution": "BAAI",
+      "weights": {
+        "source": "huggingface",
+        "repo": "BAAI/bge-m3",
+        "revision": "main-test-placeholder",
+        "files": [
+          {
+            "path": "onnx/model.onnx",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 1
+          }
+        ],
+        "note": "Test fixture hashes are placeholders. Production pins real HF revision file digests."
+      },
+      "runtime": {
+        "backend": "tei-embed",
+        "image_repository": "ghcr.io/huggingface/text-embeddings-inference",
+        "image_by_arch": [
+          {
+            "compute_capability_min": "8.0",
+            "compute_capability_max": "8.9",
+            "tag": "wide",
+            "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          },
+          {
+            "compute_capability_min": "8.6",
+            "compute_capability_max": "8.6",
+            "tag": "86",
+            "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ],
+        "startup": {
+          "env": {
+            "HF_HUB_OFFLINE": "1"
+          },
+          "args": [
+            "--model-id",
+            "/data",
+            "--port",
+            "80"
+          ]
+        }
+      },
+      "hardware": {
+        "min_vram_mb": 6144,
+        "recommended_vram_mb": 8192,
+        "one_model_per_gpu": true
+      },
+      "benchmark": {
+        "status": "pending"
+      }
+    },
+    {
+      "slug": "bge-reranker-v2-m3",
+      "capability": "rerank",
+      "version": "1.0.0",
+      "display_name": "BGE Reranker v2 M3",
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/BAAI/bge-reranker-v2-m3",
+      "attribution": "BAAI",
+      "weights": {
+        "source": "huggingface",
+        "repo": "BAAI/bge-reranker-v2-m3",
+        "revision": "main-test-placeholder",
+        "files": [
+          {
+            "path": "onnx/model.onnx",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 1
+          }
+        ]
+      },
+      "runtime": {
+        "backend": "tei-rerank",
+        "image_repository": "ghcr.io/huggingface/text-embeddings-inference",
+        "image_by_arch": [
+          {
+            "compute_capability_min": "7.5",
+            "compute_capability_max": "7.5",
+            "tag": "turing-1.10",
+            "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+          },
+          {
+            "compute_capability_min": "8.6",
+            "compute_capability_max": "8.6",
+            "tag": "86-1.10",
+            "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+          }
+        ],
+        "startup": {
+          "env": {
+            "HF_HUB_OFFLINE": "1"
+          },
+          "args": [
+            "--model-id",
+            "/data",
+            "--port",
+            "80"
+          ]
+        }
+      },
+      "hardware": {
+        "min_vram_mb": 6144,
+        "recommended_vram_mb": 8192,
+        "one_model_per_gpu": true
+      },
+      "benchmark": {
+        "status": "pending"
+      }
+    }
+  ],
+  "distribution": {
+    "object_store": "r2",
+    "endpoint": "https://example.r2.cloudflarestorage.com",
+    "bucket": "nexus-grid-artifacts-test",
+    "key_prefix": "nexus-grid/manifests/v1/test/",
+    "objects": {
+      "release": "release.json",
+      "signature": "release.json.sig",
+      "public_key": "platform-ed25519.pub"
+    }
+  },
+  "signature": {
+    "alg": "ed25519",
+    "key_id": "platform-test-key-1",
+    "payload": "release.json",
+    "payload_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "signature_b64": "EREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREQ==",
+    "signed_at": "2026-12-01T00:00:00Z",
+    "public_key_b64": "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI="
+  }
+}

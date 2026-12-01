@@ -1,0 +1,503 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nexus-grid:contract:manifest:v1:release",
+  "title": "Nexus Grid model release manifest v1",
+  "description": "Platform-published model release document (ADR-0010 / D04, P2-01). Lists the two launch models with weights, TEI runtime digests, hardware selectors, and optional benchmark evidence. Signed with a single platform Ed25519 key and published to Cloudflare R2 (S3 API).",
+  "x-contract-version": 1,
+  "x-status": "test",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "manifest_version",
+    "status",
+    "published_at",
+    "models",
+    "distribution",
+    "signature"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "nexus-grid.model-release.v1"
+    },
+    "manifest_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": ["test", "production"],
+      "description": "test = CI / fixture / pre-hardware; production only after Benchmark thresholds are filled (N2-06) and maintainers enable it."
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "issuer": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable publisher (e.g. platform ops identity)."
+    },
+    "models": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "description": "Exactly the two MVP launch models, in any order.",
+      "items": {
+        "$ref": "#/$defs/modelEntry"
+      },
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "required": ["slug"],
+            "properties": { "slug": { "const": "bge-m3" } }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": ["slug"],
+            "properties": { "slug": { "const": "bge-reranker-v2-m3" } }
+          }
+        }
+      ]
+    },
+    "distribution": {
+      "$ref": "#/$defs/distribution"
+    },
+    "signature": {
+      "$ref": "#/$defs/signatureEvidence"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "status": { "const": "production" } }
+      },
+      "then": {
+        "properties": {
+          "models": {
+            "items": {
+              "properties": {
+                "benchmark": {
+                  "properties": {
+                    "status": { "const": "recorded" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256Hex": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Lowercase hex SHA-256 digest."
+    },
+    "dockerDigest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "ed25519SignatureB64": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{86}==$",
+      "description": "Standard Base64 of exactly 64 signature bytes (padded length 88). Encoding shape only — not a proof of authenticity."
+    },
+    "ed25519PublicKeyB64": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{43}=$",
+      "description": "Standard Base64 of exactly 32 public-key bytes (padded length 44). Encoding shape only."
+    },
+    "modelEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slug",
+        "capability",
+        "version",
+        "license",
+        "weights",
+        "runtime",
+        "hardware",
+        "benchmark"
+      ],
+      "properties": {
+        "slug": {
+          "type": "string",
+          "enum": ["bge-m3", "bge-reranker-v2-m3"]
+        },
+        "capability": {
+          "type": "string",
+          "enum": ["embedding", "rerank"]
+        },
+        "version": {
+          "type": "string",
+          "const": "1.0.0",
+          "description": "Catalog model_version.version; miners fall back to 1.0.0 when offline."
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        },
+        "license_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "attribution": {
+          "type": "string"
+        },
+        "weights": {
+          "$ref": "#/$defs/weights"
+        },
+        "runtime": {
+          "$ref": "#/$defs/runtime"
+        },
+        "hardware": {
+          "$ref": "#/$defs/hardware"
+        },
+        "benchmark": {
+          "$ref": "#/$defs/benchmark"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "slug": { "const": "bge-m3" } },
+            "required": ["slug"]
+          },
+          "then": {
+            "properties": {
+              "capability": { "const": "embedding" },
+              "runtime": {
+                "properties": {
+                  "backend": { "const": "tei-embed" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "slug": { "const": "bge-reranker-v2-m3" } },
+            "required": ["slug"]
+          },
+          "then": {
+            "properties": {
+              "capability": { "const": "rerank" },
+              "runtime": {
+                "properties": {
+                  "backend": { "const": "tei-rerank" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "capability": { "const": "embedding" } },
+            "required": ["capability"]
+          },
+          "then": {
+            "properties": {
+              "runtime": {
+                "properties": {
+                  "backend": { "const": "tei-embed" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "capability": { "const": "rerank" } },
+            "required": ["capability"]
+          },
+          "then": {
+            "properties": {
+              "runtime": {
+                "properties": {
+                  "backend": { "const": "tei-rerank" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "weights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "repo", "revision", "files"],
+      "properties": {
+        "source": {
+          "type": "string",
+          "const": "huggingface"
+        },
+        "repo": {
+          "type": "string",
+          "minLength": 3,
+          "description": "HuggingFace model id (must match catalog model_ref)."
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 7,
+          "description": "Pinned git revision or release tag on the weight repo."
+        },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256"],
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "sha256": { "$ref": "#/$defs/sha256Hex" },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "note": {
+          "type": "string",
+          "description": "Miners bootstrap from HF then cache locally; they must not redistribute weights."
+        }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["backend", "image_repository", "image_by_arch", "startup"],
+      "properties": {
+        "backend": {
+          "type": "string",
+          "enum": ["tei-embed", "tei-rerank"]
+        },
+        "image_repository": {
+          "type": "string",
+          "const": "ghcr.io/huggingface/text-embeddings-inference"
+        },
+        "image_by_arch": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "TEI image tags + digests keyed by closed GPU compute-capability ranges [min, max]. Publishers MUST keep ranges pairwise disjoint and sorted ascending by min. Selection (ADR-0010 / N2-03): the unique entry where min <= node_cc <= max; overlapping ranges are a publish error (enforced by publisher tooling and api/verify semantic checks, not expressible as pure JSON Schema across items).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "compute_capability_min",
+              "compute_capability_max",
+              "tag",
+              "digest"
+            ],
+            "properties": {
+              "compute_capability_min": {
+                "type": "string",
+                "pattern": "^[0-9]+\\.[0-9]+$",
+                "description": "Inclusive lower bound of NVIDIA compute capability (e.g. 7.5 = Turing)."
+              },
+              "compute_capability_max": {
+                "type": "string",
+                "pattern": "^[0-9]+\\.[0-9]+$",
+                "description": "Inclusive upper bound. Must be >= min for the same entry."
+              },
+              "tag": {
+                "type": "string",
+                "minLength": 1,
+                "examples": ["turing-1.10", "86-1.10", "89-1.10", "1.10"]
+              },
+              "digest": {
+                "$ref": "#/$defs/dockerDigest"
+              }
+            }
+          }
+        },
+        "startup": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["env", "args"],
+          "properties": {
+            "env": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "args": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min_vram_mb", "recommended_vram_mb", "one_model_per_gpu"],
+      "properties": {
+        "min_vram_mb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7680,
+          "description": "Must stay ≤7680 so 8GB cards with 512MB reserve can admit (LAUNCH)."
+        },
+        "recommended_vram_mb": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "one_model_per_gpu": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "benchmark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["pending", "recorded"],
+          "description": "pending until N2-06 fills thresholds; production manifests require recorded."
+        },
+        "suite_id": {
+          "type": "string"
+        },
+        "evidence_uri": {
+          "type": "string",
+          "format": "uri",
+          "description": "R2 object URI for raw benchmark logs / vectors (when recorded)."
+        },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "p50_latency_ms": { "type": "number", "minimum": 0 },
+            "p95_latency_ms": { "type": "number", "minimum": 0 },
+            "max_output_delta": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Max allowed deviation vs reference outputs; filled by N2-06."
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "status": { "const": "recorded" } }
+          },
+          "then": {
+            "required": ["suite_id", "metrics"]
+          }
+        }
+      ]
+    },
+    "distribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["object_store", "key_prefix", "objects"],
+      "description": "Where miners fetch the signed release (Cloudflare R2 via S3 API, ADR-0009).",
+      "properties": {
+        "object_store": {
+          "type": "string",
+          "enum": ["s3", "r2"],
+          "description": "Logical scheme; R2 is S3-compatible."
+        },
+        "endpoint": {
+          "type": "string",
+          "format": "uri",
+          "description": "Optional S3/R2 API endpoint override."
+        },
+        "bucket": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key_prefix": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._/-]*/$",
+          "description": "Trailing slash prefix, e.g. nexus-grid/manifests/v1/test/."
+        },
+        "objects": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["release", "signature"],
+          "properties": {
+            "release": {
+              "type": "string",
+              "const": "release.json",
+              "description": "Unsigned body object name under key_prefix (this document without nested signature.value may be stored; see signature.payload)."
+            },
+            "signature": {
+              "type": "string",
+              "const": "release.json.sig",
+              "description": "Detached signature evidence object."
+            },
+            "public_key": {
+              "type": "string",
+              "description": "Optional published public key object (key rotation evidence)."
+            }
+          }
+        }
+      }
+    },
+    "signatureEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alg",
+        "key_id",
+        "payload",
+        "payload_sha256",
+        "signature_b64"
+      ],
+      "description": "Detached Ed25519 signature evidence over the canonical unsigned release JSON (all fields except signature). This schema only validates encoding shape (alg, lengths, base64). Cryptographic authenticity (key trust, hash match, signature verify) is entirely outside this schema and belongs to miner/N2-03 verification.",
+      "properties": {
+        "alg": {
+          "type": "string",
+          "const": "ed25519"
+        },
+        "key_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Platform signing key identifier; rotation policy in P6-01."
+        },
+        "payload": {
+          "type": "string",
+          "const": "release.json",
+          "description": "Object that was hashed and signed."
+        },
+        "payload_sha256": {
+          "$ref": "#/$defs/sha256Hex",
+          "description": "SHA-256 of the exact UTF-8 bytes of the unsigned release JSON as stored in R2."
+        },
+        "signature_b64": {
+          "$ref": "#/$defs/ed25519SignatureB64"
+        },
+        "signed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "public_key_b64": {
+          "$ref": "#/$defs/ed25519PublicKeyB64",
+          "description": "Optional embedded public key for bootstrapping; prefer distribution.objects.public_key in production. Schema-valid does not imply trusted."
+        }
+      }
+    }
+  }
+}

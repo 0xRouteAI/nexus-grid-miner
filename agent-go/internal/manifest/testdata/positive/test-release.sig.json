@@ -1,0 +1,9 @@
+{
+  "alg": "ed25519",
+  "key_id": "platform-test-key-1",
+  "payload": "release.json",
+  "payload_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "signature_b64": "EREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREQ==",
+  "signed_at": "2026-12-01T00:00:00Z",
+  "public_key_b64": "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI="
+}
