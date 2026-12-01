@@ -81,7 +81,7 @@ func TestRunOnceSurvivesIdleReadWindow(t *testing.T) {
 
 	done := make(chan Result, 1)
 	go func() {
-		result, _ := RunOnce(ctx, cfg, gpu.Info{Model: "Test GPU", VRAMMB: 1024}, eng)
+		result, _ := RunOnce(ctx, cfg, gpu.Info{Model: "Test GPU", VRAMMB: 1024}, eng, nil)
 		done <- result
 	}()
 

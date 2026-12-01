@@ -1,0 +1,48 @@
+{
+  "contract": "nexus-grid-ws",
+  "version": 3,
+  "status": "negotiated",
+  "endpoint": "/ws/miner",
+  "encoding": "text",
+  "schema": "frames.schema.json",
+  "superset_of": 2,
+  "adds": {
+    "registered": [
+      "protocol_version enum value 3"
+    ],
+    "result": [
+      "attempt_id",
+      "input_digest",
+      "output_digest",
+      "model",
+      "version",
+      "backend",
+      "node_id",
+      "nonce",
+      "issued_at",
+      "signature"
+    ],
+    "frames": [
+      "result_ack"
+    ]
+  },
+  "reserved_not_sent": [
+    "task_chunk",
+    "task_progress",
+    "task_cancel"
+  ],
+  "frames": {
+    "miner_to_server": [
+      "register",
+      "heartbeat",
+      "result"
+    ],
+    "server_to_miner": [
+      "registered",
+      "task",
+      "error",
+      "pong",
+      "result_ack"
+    ]
+  }
+}

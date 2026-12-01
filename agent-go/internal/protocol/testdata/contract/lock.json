@@ -2,18 +2,20 @@
   "contract": "nexus-grid",
   "version": "1.0.0",
   "endpoint": "/ws/miner",
-  "wire_versions": [1, 2],
-  "latest_wire_version": 2,
+  "wire_versions": [1, 2, 3],
+  "latest_wire_version": 3,
   "source": {
     "repository": "0xRouteAI/NEXUS-GRID",
     "path": "api/",
     "version_file": "api/VERSION",
-    "commit": "c9c406ef65a1334752d8236b3a16544c8318caf0"
+    "commit": "09fb9ac10acc9549ebb29b9f26bcb0bdefe322d1"
   },
   "published": {
     "ws_compat_report.json": "9cae60a3b8b498d9c3dff3c07fd5b04085e9e59fef43635d09ef09ff55907a37",
+    "ws_compat_report_v2_v3.json": "8c88a695e392851d6f73367f2ca97a374984817e916d417359a0d9e39166b716",
     "ws_v1_manifest.json": "8d64ebfa75d250ac81348c3b0b5c7259d71fe1aff227b0ade97f8378dbca5681",
-    "ws_v2_manifest.json": "f08f94f27e682b57a1d7d7333c6916a2aaf8b73cfe96fcb4909b52e3abf69421"
+    "ws_v2_manifest.json": "f08f94f27e682b57a1d7d7333c6916a2aaf8b73cfe96fcb4909b52e3abf69421",
+    "ws_v3_manifest.json": "e7373b44a9ca025e2b9cdb281ac5d8151f94fcbb37e07766a7cf43de172fa64e"
   },
   "mirrored_wire": {
     "catalog.json": "437698a50dbf8bd6123e34ce21369860eab6ed9bdf471d13b0ab340a0b932a64",
@@ -28,6 +30,7 @@
   "upstream_artifacts": {
     "openapi/nexus-grid.v1.yaml": "a13639ff0903c412b5b386bf6f99d9e489304e7c31a592951152849b834cae69",
     "ws/v1/frames.schema.json": "49ae6a2bedf7af253c43d4f68e2dfc9582fc8c9b55b8cc46a13f46e20cc2fe11",
-    "ws/v2/frames.schema.json": "001e695c6fa91ab4f228c7d4fa90d6adaba6534f69b462b194ecc8aa77b7fa5f"
+    "ws/v2/frames.schema.json": "001e695c6fa91ab4f228c7d4fa90d6adaba6534f69b462b194ecc8aa77b7fa5f",
+    "ws/v3/frames.schema.json": "537dd468eba3164da1cdea0d7a89cf7dbf4c55c8a1b2c3d4e5f60718293a4b5c"
   }
 }

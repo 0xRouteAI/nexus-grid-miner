@@ -24,6 +24,7 @@ type ServerMessage struct {
 
 	// type=task
 	TaskID     string          `json:"task_id"`
+	AttemptID  string          `json:"attempt_id,omitempty"`
 	Capability string          `json:"capability"`
 	Model      string          `json:"model"`
 	Version    string          `json:"version"`
@@ -37,6 +38,10 @@ type ServerMessage struct {
 
 	// type=pong
 	ServerTime int64 `json:"server_time"`
+
+	// type=result_ack (v3)
+	Accepted *bool  `json:"accepted,omitempty"`
+	Reason   string `json:"reason,omitempty"`
 }
 
 // ModelAdvert is one exact `slug@version` the agent is serving.
@@ -54,7 +59,7 @@ type ModelAdvert struct {
 func (a ModelAdvert) Key() string { return a.Slug + "@" + a.Version }
 
 // ProtocolVersion is the newest wire version this agent speaks.
-const ProtocolVersion = 2
+const ProtocolVersion = 3
 
 // Register is the first frame the agent sends.
 type Register struct {
@@ -84,6 +89,8 @@ type Heartbeat struct {
 }
 
 // ClientResult is the reply to a single task. Result is omitted on failure.
+// Optional v3 receipt fields are filled when the negotiated session is >= 3
+// and the result is ok (ADR-0014).
 type ClientResult struct {
 	Type      string `json:"type"`
 	TaskID    string `json:"task_id"`
@@ -91,6 +98,17 @@ type ClientResult struct {
 	LatencyMS uint64 `json:"latency_ms"`
 	Result    any    `json:"result,omitempty"`
 	Error     string `json:"error,omitempty"`
+
+	AttemptID    string `json:"attempt_id,omitempty"`
+	InputDigest  string `json:"input_digest,omitempty"`
+	OutputDigest string `json:"output_digest,omitempty"`
+	Model        string `json:"model,omitempty"`
+	Version      string `json:"version,omitempty"`
+	Backend      string `json:"backend,omitempty"`
+	NodeID       string `json:"node_id,omitempty"`
+	Nonce        string `json:"nonce,omitempty"`
+	IssuedAt     string `json:"issued_at,omitempty"`
+	Signature    string `json:"signature,omitempty"`
 }
 
 // Success builds an ok result.

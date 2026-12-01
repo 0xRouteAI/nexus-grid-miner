@@ -1,0 +1,6 @@
+{
+  "type": "result_ack",
+  "task_id": "task-emb-1",
+  "attempt_id": "att_1",
+  "accepted": true
+}

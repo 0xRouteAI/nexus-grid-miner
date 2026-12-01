@@ -23,11 +23,15 @@ const (
 	// that adds only optional properties (`protocol_version`, `features` on
 	// register/registered and `usage` on result).
 	WireVersionV2 = 2
+
+	// WireVersionV3 is the negotiated wire version for signed receipts and
+	// result_ack (ADR-0014). It is a strict superset of v2.
+	WireVersionV3 = 3
 )
 
 // SupportsWireVersion reports whether this agent can run against a server that
 // negotiated version v. Version 0 means the server did not answer with a
 // version at all and is not a supported negotiation result.
 func SupportsWireVersion(v int) bool {
-	return v == WireVersionV1 || v == WireVersionV2
+	return v == WireVersionV1 || v == WireVersionV2 || v == WireVersionV3
 }

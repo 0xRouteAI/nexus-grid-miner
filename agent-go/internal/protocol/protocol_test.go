@@ -23,9 +23,10 @@ func readWireFixture(t *testing.T, name string) []byte {
 }
 
 func wireRegister() Register {
+	// Frozen wire fixture stays at v2; live agents advertise ProtocolVersion (v3).
 	return Register{
 		Type:            "register",
-		ProtocolVersion: ProtocolVersion,
+		ProtocolVersion: WireVersionV2,
 		Wallet:          "0x1111111111111111111111111111111111111111",
 		GPUModel:        "NVIDIA Test",
 		VRAMMB:          8192,

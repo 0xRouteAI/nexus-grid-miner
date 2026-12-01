@@ -24,7 +24,7 @@ import (
 )
 
 // SchemaVersion is the newest schema this package migrates to.
-const SchemaVersion = 2
+const SchemaVersion = 3
 
 var (
 	// ErrInvalid marks a rejected value before it reaches SQLite.
@@ -53,6 +53,12 @@ type Store struct {
 
 	mu       sync.Mutex
 	degraded bool
+
+	// frames holds marshaled ClientResult bodies for pending receipts while
+	// this process is alive. SQLite never stores raw IO; reconnect replay
+	// within the same process uses these frames. After a crash the digests
+	// and signature remain as evidence, but the body cannot be reconstructed.
+	frames map[string][]byte
 }
 
 type migration struct {
@@ -98,6 +104,20 @@ var migrations = []migration{
 			`ALTER TABLE receipt_outbox ADD COLUMN error_code TEXT NOT NULL DEFAULT ''`,
 		},
 	},
+	{
+		// v3 adds the remaining v3 receipt bindings needed to rebuild a signed
+		// result frame for reconnect replay. Raw task inputs and model outputs
+		// are still never persisted (MA05); process-local frames hold the
+		// marshaled result body only while the agent is alive.
+		version: 3,
+		statements: []string{
+			`ALTER TABLE receipt_outbox ADD COLUMN node_id TEXT NOT NULL DEFAULT ''`,
+			`ALTER TABLE receipt_outbox ADD COLUMN nonce TEXT NOT NULL DEFAULT ''`,
+			`ALTER TABLE receipt_outbox ADD COLUMN issued_at TEXT NOT NULL DEFAULT ''`,
+			`ALTER TABLE receipt_outbox ADD COLUMN backend TEXT NOT NULL DEFAULT ''`,
+			`ALTER TABLE receipt_outbox ADD COLUMN latency_ms INTEGER NOT NULL DEFAULT 0`,
+		},
+	},
 }
 
 // Open creates or opens the database at path, applies pending migrations and
@@ -125,7 +145,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	db.SetMaxIdleConns(1)
 	db.SetConnMaxLifetime(0)
 
-	store := &Store{db: db, path: path}
+	store := &Store{db: db, path: path, frames: make(map[string][]byte)}
 	if err := db.PingContext(ctx); err != nil {
 		db.Close()
 		return nil, classify(err)

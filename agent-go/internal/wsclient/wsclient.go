@@ -4,6 +4,7 @@ package wsclient
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sync"
 	"sync/atomic"
@@ -12,6 +13,7 @@ import (
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/config"
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/engine"
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/gpu"
+	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/localstate"
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/protocol"
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/signing"
 	"github.com/gorilla/websocket"
@@ -43,11 +45,16 @@ type Result struct {
 // The read loop must never stop: gorilla/websocket only dispatches control
 // frames (including the server's Ping) while a read is in flight, so a
 // write-only client would be reaped as stale after 90s.
+//
+// store may be nil (tests); when set and the negotiated protocol is >= 3 with
+// a private key, successful results are signed, enqueued to the outbox, and
+// pending receipts are replayed on reconnect without re-executing tasks.
 func RunOnce(
 	ctx context.Context,
 	cfg *config.Config,
 	info gpu.Info,
 	eng *engine.Engine,
+	store *localstate.Store,
 ) (Result, error) {
 	// Sign before dialing: a bad key must fail startup, not every reconnect.
 	var proof *signing.Proof
@@ -233,6 +240,27 @@ func RunOnce(
 		}
 	}()
 
+	negotiated := 0
+	replayPending := func() {
+		if store == nil || negotiated < protocol.WireVersionV3 {
+			return
+		}
+		pending, err := store.PendingReceipts(connCtx, 0)
+		if err != nil {
+			slog.Warn("could not load pending receipts for replay", "err", err)
+			return
+		}
+		for _, receipt := range pending {
+			frame, ok := store.Frame(receipt.AttemptID)
+			if !ok {
+				slog.Debug("pending receipt has no in-memory frame; waiting for ACK or new lease",
+					"attempt_id", receipt.AttemptID)
+				continue
+			}
+			enqueue(frame, "replay:"+receipt.AttemptID)
+		}
+	}
+
 	stopReason := ""
 	for {
 		// Any inbound frame is proof of life; refresh before blocking again so a
@@ -254,15 +282,45 @@ func RunOnce(
 
 		switch msg.Type {
 		case "registered":
+			negotiated = msg.ProtocolVersion
+			if negotiated == 0 {
+				negotiated = protocol.WireVersionV1
+			}
 			slog.Info("miner registered with server",
 				"reputation", msg.Reputation,
 				"heartbeat_secs", msg.HeartbeatSecs,
+				"protocol_version", negotiated,
 			)
+			replayPending()
 
 		case "task":
+			attemptID := msg.AttemptID
+			if attemptID == "" {
+				// Platform currently leases with attempt_id == task_id.
+				attemptID = msg.TaskID
+			}
+
+			if store != nil {
+				if existing, ok, err := store.Receipt(connCtx, attemptID); err == nil && ok {
+					// Never re-execute a recorded attempt (MA05 / MA07).
+					if existing.Status == localstate.ReceiptPending {
+						if frame, hasFrame := store.Frame(attemptID); hasFrame {
+							enqueue(frame, "replay:"+attemptID)
+						} else {
+							slog.Warn("duplicate task for pending receipt without frame; skipping execution",
+								"attempt_id", attemptID, "task_id", msg.TaskID)
+						}
+					} else {
+						slog.Info("ignoring task for terminal receipt",
+							"attempt_id", attemptID, "status", existing.Status)
+					}
+					continue
+				}
+			}
+
 			inflight.Add(1)
 			tasks.Add(1)
-			go func(m protocol.ServerMessage) {
+			go func(m protocol.ServerMessage, attemptID string, wireVersion int) {
 				defer tasks.Done()
 				defer inflight.Add(-1)
 
@@ -284,6 +342,19 @@ func RunOnce(
 					reply = protocol.Failure(m.TaskID, latency, errMsg)
 				} else {
 					reply = protocol.Success(m.TaskID, latency, result)
+					if wireVersion >= protocol.WireVersionV3 && cfg.PrivateKey != "" && store != nil {
+						signed, frame, signErr := signAndEnqueue(cfg, store, connCtx, m, attemptID, reply, result)
+						if signErr != nil {
+							slog.Warn("could not sign v3 receipt; sending unsigned failure",
+								"task_id", m.TaskID, "err", signErr)
+							reply = protocol.Failure(m.TaskID, latency,
+								fmt.Sprintf("receipt signing failed: %v", signErr))
+						} else {
+							reply = signed
+							enqueue(frame, "result:"+m.TaskID)
+							return
+						}
+					}
 				}
 
 				// Serialise before queueing so a marshal error cannot leave the
@@ -297,7 +368,35 @@ func RunOnce(
 					payload = fallback
 				}
 				enqueue(payload, "result:"+m.TaskID)
-			}(msg)
+			}(msg, attemptID, negotiated)
+
+		case "result_ack":
+			if store == nil {
+				continue
+			}
+			attemptID := msg.AttemptID
+			if attemptID == "" {
+				attemptID = msg.TaskID
+			}
+			if msg.Accepted != nil && *msg.Accepted {
+				if err := store.AckReceipt(connCtx, attemptID); err != nil &&
+					!errors.Is(err, localstate.ErrReceiptNotFound) {
+					slog.Warn("ack receipt failed", "attempt_id", attemptID, "err", err)
+				}
+			} else {
+				reason := msg.Reason
+				if reason == "" {
+					reason = "rejected"
+				}
+				// Permanent reject: store error_code and stop replaying.
+				if err := store.RejectReceipt(connCtx, attemptID, reason); err != nil &&
+					!errors.Is(err, localstate.ErrReceiptNotFound) {
+					slog.Warn("reject receipt failed", "attempt_id", attemptID, "err", err)
+				} else {
+					slog.Warn("server rejected signed receipt",
+						"attempt_id", attemptID, "reason", reason)
+				}
+			}
 
 		case "error":
 			if msg.Fatal {
@@ -315,4 +414,79 @@ func RunOnce(
 			slog.Debug("ignoring unknown server message", "type", msg.Type)
 		}
 	}
+}
+
+// signAndEnqueue digests, signs, records the outbox evidence, remembers the
+// marshaled frame for reconnect replay, and returns the signed result plus
+// wire bytes.
+func signAndEnqueue(
+	cfg *config.Config,
+	store *localstate.Store,
+	ctx context.Context,
+	task protocol.ServerMessage,
+	attemptID string,
+	reply protocol.ClientResult,
+	result any,
+) (protocol.ClientResult, []byte, error) {
+	resultBytes, err := json.Marshal(result)
+	if err != nil {
+		return protocol.ClientResult{}, nil, fmt.Errorf("marshal result: %w", err)
+	}
+	// Bind digests to the exact JSON bytes that will appear in the frame.
+	reply.Result = json.RawMessage(resultBytes)
+
+	inputDigest := signing.DigestSHA256(task.Payload)
+	outputDigest := signing.DigestSHA256(resultBytes)
+
+	signed, err := signing.SignReceipt(cfg.PrivateKey, signing.Receipt{
+		Domain:       cfg.SignatureDomain,
+		Wallet:       cfg.Wallet,
+		NodeID:       cfg.NodeID,
+		AttemptID:    attemptID,
+		TaskID:       task.TaskID,
+		InputDigest:  inputDigest,
+		OutputDigest: outputDigest,
+		Model:        task.Model,
+		Version:      task.Version,
+		Backend:      task.Backend,
+	})
+	if err != nil {
+		return protocol.ClientResult{}, nil, err
+	}
+
+	reply.AttemptID = signed.AttemptID
+	reply.InputDigest = signed.InputDigest
+	reply.OutputDigest = signed.OutputDigest
+	reply.Model = signed.Model
+	reply.Version = signed.Version
+	reply.Backend = signed.Backend
+	reply.NodeID = signed.NodeID
+	reply.Nonce = signed.Nonce
+	reply.IssuedAt = signed.IssuedAt.Format(time.RFC3339)
+	reply.Signature = signed.Signature
+
+	frame, err := json.Marshal(reply)
+	if err != nil {
+		return protocol.ClientResult{}, nil, fmt.Errorf("marshal signed result: %w", err)
+	}
+
+	err = store.EnqueueReceipt(ctx, localstate.Receipt{
+		AttemptID:    signed.AttemptID,
+		TaskID:       signed.TaskID,
+		ModelSlug:    signed.Model,
+		ModelVersion: signed.Version,
+		Backend:      signed.Backend,
+		NodeID:       signed.NodeID,
+		InputDigest:  signed.InputDigest,
+		OutputDigest: signed.OutputDigest,
+		Nonce:        signed.Nonce,
+		IssuedAt:     reply.IssuedAt,
+		Signature:    signed.Signature,
+		LatencyMS:    reply.LatencyMS,
+	})
+	if err != nil && !errors.Is(err, localstate.ErrDuplicateReceipt) {
+		return protocol.ClientResult{}, nil, err
+	}
+	store.RememberFrame(signed.AttemptID, frame)
+	return reply, frame, nil
 }

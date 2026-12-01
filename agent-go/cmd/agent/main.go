@@ -119,7 +119,7 @@ func main() {
 			sup.watch(connCtx, cancelConn)
 		}()
 
-		result, err := wsclient.RunOnce(connCtx, cfg, info, sup.engine)
+		result, err := wsclient.RunOnce(connCtx, cfg, info, sup.engine, state)
 		reconnectNow := connCtx.Err() != nil && ctx.Err() == nil // watcher asked
 		cancelConn()
 		<-watchDone

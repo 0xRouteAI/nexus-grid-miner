@@ -66,11 +66,19 @@ type frameFields struct {
 	IgnoredV1       []string `json:"ignored_v1"`
 	ConsumedV2Added []string `json:"consumed_v2_added"`
 	IgnoredV2Added  []string `json:"ignored_v2_added"`
+	ConsumedV3Added []string `json:"consumed_v3_added"`
+	IgnoredV3Added  []string `json:"ignored_v3_added"`
+	V3Only          bool     `json:"v3_only"`
 }
 
 func (f frameFields) v2Added() []string {
 	added := append([]string(nil), f.ConsumedV2Added...)
 	return append(added, f.IgnoredV2Added...)
+}
+
+func (f frameFields) v3Added() []string {
+	added := append([]string(nil), f.ConsumedV3Added...)
+	return append(added, f.IgnoredV3Added...)
 }
 
 type wireManifest struct {
@@ -90,11 +98,12 @@ type wireManifest struct {
 }
 
 type compatReport struct {
-	Contract   string                          `json:"contract"`
-	From       int                             `json:"from"`
-	To         int                             `json:"to"`
-	Compatible bool                            `json:"compatible"`
-	Frames     map[string]compatReportFrameRef `json:"frames"`
+	Contract    string                          `json:"contract"`
+	From        int                             `json:"from"`
+	To          int                             `json:"to"`
+	Compatible  bool                            `json:"compatible"`
+	Frames      map[string]compatReportFrameRef `json:"frames"`
+	AddedFrames []string                        `json:"added_frames"`
 }
 
 type compatReportFrameRef struct {
@@ -154,7 +163,7 @@ func TestContractLockMatchesPackage(t *testing.T) {
 	if lock.LatestWireVersion != ProtocolVersion {
 		t.Errorf("lock latest wire version = %d, ProtocolVersion = %d", lock.LatestWireVersion, ProtocolVersion)
 	}
-	if want := []int{WireVersionV1, WireVersionV2}; !reflect.DeepEqual(lock.WireVersions, want) {
+	if want := []int{WireVersionV1, WireVersionV2, WireVersionV3}; !reflect.DeepEqual(lock.WireVersions, want) {
 		t.Errorf("lock wire_versions = %v, want %v", lock.WireVersions, want)
 	}
 	for _, v := range lock.WireVersions {
@@ -162,7 +171,7 @@ func TestContractLockMatchesPackage(t *testing.T) {
 			t.Errorf("SupportsWireVersion(%d) = false for a pinned version", v)
 		}
 	}
-	for _, v := range []int{0, WireVersionV2 + 1, -1} {
+	for _, v := range []int{0, WireVersionV3 + 1, -1} {
 		if SupportsWireVersion(v) {
 			t.Errorf("SupportsWireVersion(%d) = true for an unpinned version", v)
 		}
@@ -192,6 +201,7 @@ func TestPinnedDigestsMatch(t *testing.T) {
 		"openapi/nexus-grid.v1.yaml",
 		"ws/v1/frames.schema.json",
 		"ws/v2/frames.schema.json",
+		"ws/v3/frames.schema.json",
 	}
 	if len(lock.UpstreamArtifacts) != len(wantUpstream) {
 		t.Errorf("upstream_artifacts has %d entries, want %d", len(lock.UpstreamArtifacts), len(wantUpstream))
@@ -246,11 +256,12 @@ func checkPinnedSet(t *testing.T, dir string, pinned map[string]string) {
 func TestPublishedManifestsMatchFrameMatrix(t *testing.T) {
 	matrix := loadFrameMatrix(t)
 
-	var v1, v2 wireManifest
+	var v1, v2, v3 wireManifest
 	readContractJSON(t, filepath.Join(contractDir, "published", "ws_v1_manifest.json"), &v1)
 	readContractJSON(t, filepath.Join(contractDir, "published", "ws_v2_manifest.json"), &v2)
+	readContractJSON(t, filepath.Join(contractDir, "published", "ws_v3_manifest.json"), &v3)
 
-	for version, manifest := range map[int]wireManifest{WireVersionV1: v1, WireVersionV2: v2} {
+	for version, manifest := range map[int]wireManifest{WireVersionV1: v1, WireVersionV2: v2, WireVersionV3: v3} {
 		if manifest.Contract != "nexus-grid-ws" {
 			t.Errorf("v%d manifest contract = %q", version, manifest.Contract)
 		}
@@ -266,10 +277,11 @@ func TestPublishedManifestsMatchFrameMatrix(t *testing.T) {
 		if manifest.Encoding != "text" || manifest.Schema != "frames.schema.json" {
 			t.Errorf("v%d manifest encoding/schema changed: %q/%q", version, manifest.Encoding, manifest.Schema)
 		}
-		if got, want := framesByDirection(matrix, "miner_to_server"), manifest.Frames.MinerToServer; !sameStrings(got, sortedCopy(want)) {
+		includeV3 := version >= WireVersionV3
+		if got, want := framesByDirection(matrix, "miner_to_server", includeV3), manifest.Frames.MinerToServer; !sameStrings(got, sortedCopy(want)) {
 			t.Errorf("v%d miner_to_server frames = %v, frame matrix = %v", version, want, got)
 		}
-		if got, want := framesByDirection(matrix, "server_to_miner"), manifest.Frames.ServerToMiner; !sameStrings(got, sortedCopy(want)) {
+		if got, want := framesByDirection(matrix, "server_to_miner", includeV3), manifest.Frames.ServerToMiner; !sameStrings(got, sortedCopy(want)) {
 			t.Errorf("v%d server_to_miner frames = %v, frame matrix = %v", version, want, got)
 		}
 	}
@@ -279,6 +291,9 @@ func TestPublishedManifestsMatchFrameMatrix(t *testing.T) {
 	}
 	if v2.Status != "negotiated" || v2.SupersetOf != WireVersionV1 {
 		t.Errorf("v2 manifest status/superset_of = %q/%d", v2.Status, v2.SupersetOf)
+	}
+	if v3.Status != "negotiated" || v3.SupersetOf != WireVersionV2 {
+		t.Errorf("v3 manifest status/superset_of = %q/%d", v3.Status, v3.SupersetOf)
 	}
 	for name, added := range v2.Adds {
 		fields, ok := matrix.Frames[name]
@@ -295,6 +310,9 @@ func TestPublishedManifestsMatchFrameMatrix(t *testing.T) {
 			t.Errorf("reserved frame %q is not implemented but appears in the matrix", reserved)
 		}
 	}
+	if got := sortedCopy(v3.Frames.ServerToMiner); !containsString(got, "result_ack") {
+		t.Errorf("v3 server_to_miner missing result_ack: %v", got)
+	}
 }
 
 func TestPublishedCompatReportMatchesFrameMatrix(t *testing.T) {
@@ -307,11 +325,11 @@ func TestPublishedCompatReportMatchesFrameMatrix(t *testing.T) {
 		report.To != WireVersionV2 || !report.Compatible {
 		t.Errorf("compat report header changed: %+v", report)
 	}
-	if len(report.Frames) != len(matrix.Frames) {
-		t.Errorf("compat report covers %d frames, matrix has %d", len(report.Frames), len(matrix.Frames))
-	}
 
 	for name, fields := range matrix.Frames {
+		if fields.V3Only {
+			continue
+		}
 		entry, ok := report.Frames[name]
 		if !ok {
 			t.Errorf("compat report is missing frame %q", name)
@@ -324,6 +342,40 @@ func TestPublishedCompatReportMatchesFrameMatrix(t *testing.T) {
 		if !sameStrings(sortedCopy(entry.AddedProperties), sortedCopy(fields.v2Added())) {
 			t.Errorf("%s v2 additions = %v, frame matrix records %v",
 				name, entry.AddedProperties, fields.v2Added())
+		}
+	}
+}
+
+func TestPublishedCompatReportV2V3MatchesFrameMatrix(t *testing.T) {
+	matrix := loadFrameMatrix(t)
+
+	var report compatReport
+	readContractJSON(t, filepath.Join(contractDir, "published", "ws_compat_report_v2_v3.json"), &report)
+
+	if report.Contract != "nexus-grid-ws" || report.From != WireVersionV2 ||
+		report.To != WireVersionV3 || !report.Compatible {
+		t.Errorf("v2->v3 compat report header changed: %+v", report)
+	}
+	if !containsString(report.AddedFrames, "result_ack") {
+		t.Errorf("v2->v3 compat report missing added_frames result_ack: %+v", report.AddedFrames)
+	}
+
+	for name, fields := range matrix.Frames {
+		if fields.V3Only {
+			continue
+		}
+		entry, ok := report.Frames[name]
+		if !ok {
+			t.Errorf("v2->v3 compat report is missing frame %q", name)
+			continue
+		}
+		if len(entry.RemovedProperties) != 0 || len(entry.RequiredAdded) != 0 ||
+			len(entry.RequiredRemoved) != 0 || len(entry.TypeChanges) != 0 {
+			t.Errorf("%s v2 -> v3 is not additive-only: %+v", name, entry)
+		}
+		if !sameStrings(sortedCopy(entry.AddedProperties), sortedCopy(fields.v3Added())) {
+			t.Errorf("%s v3 additions = %v, frame matrix records %v",
+				name, entry.AddedProperties, fields.v3Added())
 		}
 	}
 }
@@ -345,12 +397,18 @@ func TestFrameFieldCoverageMatchesTypes(t *testing.T) {
 		}
 
 		tags := jsonTags(typ)
-		for _, field := range append(append([]string(nil), fields.ConsumedV1...), fields.ConsumedV2Added...) {
+		consumed := append(append([]string(nil), fields.ConsumedV1...), fields.ConsumedV2Added...)
+		consumed = append(consumed, fields.ConsumedV3Added...)
+		for _, field := range consumed {
 			if !tags[field] {
 				t.Errorf("%s consumed field %q has no json tag on %s", name, field, fields.GoType)
 			}
 		}
-		if !containsString(fields.ConsumedV1, "type") {
+		if fields.V3Only {
+			if !containsString(fields.ConsumedV3Added, "type") {
+				t.Errorf("%s does not record the mandatory v3 field \"type\"", name)
+			}
+		} else if !containsString(fields.ConsumedV1, "type") {
 			t.Errorf("%s does not record the mandatory v1 field \"type\"", name)
 		}
 		for _, field := range fields.IgnoredV1 {
@@ -363,16 +421,21 @@ func TestFrameFieldCoverageMatchesTypes(t *testing.T) {
 				t.Errorf("%s records v2 field %q as both consumed and ignored", name, field)
 			}
 		}
+		for _, field := range fields.IgnoredV3Added {
+			if containsString(fields.ConsumedV3Added, field) {
+				t.Errorf("%s records v3 field %q as both consumed and ignored", name, field)
+			}
+		}
 	}
 }
 
-// TestFixedWireVersionMatrix executes the published positive frames for both
-// wire versions. Version 1 frames must parse with the v2-only fields absent;
-// version 2 frames must negotiate version 2.
+// TestFixedWireVersionMatrix executes the published positive frames for each
+// wire version. Version 1 frames must parse with newer fields absent; version 2
+// and 3 frames must negotiate their respective versions.
 func TestFixedWireVersionMatrix(t *testing.T) {
 	matrix := loadFrameMatrix(t)
 
-	for _, version := range []int{WireVersionV1, WireVersionV2} {
+	for _, version := range []int{WireVersionV1, WireVersionV2, WireVersionV3} {
 		dir := filepath.Join(contractDir, "matrix", fmt.Sprintf("v%d", version))
 		entries, err := os.ReadDir(dir)
 		if err != nil {
@@ -438,22 +501,47 @@ func assertNegotiatedVersion(t *testing.T, version int, frame string, target any
 				t.Errorf("v2 registered frame has protocol_version %d", msg.ProtocolVersion)
 			}
 		}
+	case WireVersionV3:
+		switch frame {
+		case "register":
+			if reg, ok := target.(*Register); ok && reg.ProtocolVersion != WireVersionV3 {
+				t.Errorf("v3 register frame has protocol_version %d", reg.ProtocolVersion)
+			}
+		case "registered":
+			if msg, ok := target.(*ServerMessage); ok && msg.ProtocolVersion != WireVersionV3 {
+				t.Errorf("v3 registered frame has protocol_version %d", msg.ProtocolVersion)
+			}
+		case "result":
+			if res, ok := target.(*ClientResult); ok && res.Signature == "" {
+				t.Errorf("v3 result frame missing signature")
+			}
+		case "result_ack":
+			if msg, ok := target.(*ServerMessage); ok && msg.Accepted == nil {
+				t.Errorf("v3 result_ack missing accepted")
+			}
+		}
 	}
 }
 
 func assertNoNewerFields(t *testing.T, version int, path string, raw []byte, fields frameFields) {
 	t.Helper()
-	if version != WireVersionV1 {
-		return
-	}
 	var keys map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &keys); err != nil {
 		t.Fatalf("parse %s keys: %v", path, err)
 	}
-	newer := append(append([]string(nil), fields.ConsumedV2Added...), fields.IgnoredV2Added...)
+	var newer []string
+	switch version {
+	case WireVersionV1:
+		newer = append(append([]string(nil), fields.ConsumedV2Added...), fields.IgnoredV2Added...)
+		newer = append(newer, fields.v3Added()...)
+	case WireVersionV2:
+		newer = fields.v3Added()
+	default:
+		return
+	}
 	for _, field := range newer {
 		if _, ok := keys[field]; ok {
-			t.Errorf("v1 matrix frame %s carries v2-only field %q", path, field)
+			t.Errorf("v%d matrix frame %s carries newer-only field %q", version, path, field)
 		}
 	}
 }
@@ -585,12 +673,16 @@ func TestProtocolImportsStandardLibraryOnly(t *testing.T) {
 	}
 }
 
-func framesByDirection(matrix frameMatrix, direction string) []string {
+func framesByDirection(matrix frameMatrix, direction string, includeV3 bool) []string {
 	var names []string
 	for name, fields := range matrix.Frames {
-		if fields.Direction == direction {
-			names = append(names, name)
+		if fields.Direction != direction {
+			continue
 		}
+		if fields.V3Only && !includeV3 {
+			continue
+		}
+		names = append(names, name)
 	}
 	sort.Strings(names)
 	return names

@@ -41,9 +41,14 @@ func sampleReceipt(attempt string) Receipt {
 		TaskID:       "task-" + attempt,
 		ModelSlug:    "bge-m3",
 		ModelVersion: "1.0.0",
+		Backend:      "tei-embed",
+		NodeID:       "node-1",
 		InputDigest:  "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
 		OutputDigest: "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+		Nonce:        "nonce-" + attempt,
+		IssuedAt:     "2026-12-01T10:00:05Z",
 		Signature:    "0x1111",
+		LatencyMS:    12,
 	}
 }
 
@@ -119,6 +124,9 @@ func TestOutboxDeduplicatesAcksAndReplays(t *testing.T) {
 	if len(pending) != 2 {
 		t.Fatalf("pending = %d, want 2", len(pending))
 	}
+	if pending[0].NodeID == "" || pending[0].Nonce == "" || pending[0].Backend == "" {
+		t.Fatalf("v3 fields missing on pending: %+v", pending[0])
+	}
 
 	if err := store.AckReceipt(ctx, "attempt-1"); err != nil {
 		t.Fatalf("AckReceipt: %v", err)
@@ -145,6 +153,82 @@ func TestOutboxDeduplicatesAcksAndReplays(t *testing.T) {
 
 	if _, err := store.PendingReceipts(ctx, 1); err != nil {
 		t.Fatalf("PendingReceipts limited: %v", err)
+	}
+}
+
+func TestRejectReceiptStopsReplay(t *testing.T) {
+	ctx := context.Background()
+	store := openTestStore(t)
+
+	if err := store.EnqueueReceipt(ctx, sampleReceipt("attempt-r")); err != nil {
+		t.Fatalf("EnqueueReceipt: %v", err)
+	}
+	store.RememberFrame("attempt-r", []byte(`{"type":"result"}`))
+
+	if err := store.RejectReceipt(ctx, "attempt-r", "output_digest_mismatch"); err != nil {
+		t.Fatalf("RejectReceipt: %v", err)
+	}
+	if err := store.RejectReceipt(ctx, "attempt-r", "again"); err != nil {
+		t.Fatalf("repeated RejectReceipt: %v", err)
+	}
+
+	pending, err := store.PendingReceipts(ctx, 0)
+	if err != nil {
+		t.Fatalf("PendingReceipts: %v", err)
+	}
+	if len(pending) != 0 {
+		t.Fatalf("pending after reject = %+v", pending)
+	}
+	got, ok, err := store.Receipt(ctx, "attempt-r")
+	if err != nil || !ok || got.Status != ReceiptRejected || got.ErrorCode != "output_digest_mismatch" {
+		t.Fatalf("rejected receipt = %+v, %v, %v", got, ok, err)
+	}
+	if _, ok := store.Frame("attempt-r"); ok {
+		t.Fatal("frame should be forgotten after reject")
+	}
+}
+
+func TestUpgradeFromVersion2PreservesData(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "state.db")
+
+	db := openRaw(t, path)
+	for _, m := range migrations[:2] {
+		for _, statement := range m.statements {
+			if _, err := db.Exec(statement); err != nil {
+				t.Fatalf("apply schema v%d: %v", m.version, err)
+			}
+		}
+	}
+	if _, err := db.Exec("PRAGMA user_version = 2"); err != nil {
+		t.Fatalf("set user_version: %v", err)
+	}
+	if _, err := db.Exec(`
+		INSERT INTO receipt_outbox
+			(attempt_id, task_id, status, created_at, error_code)
+		VALUES ('attempt-v2', 'task-v2', 'pending', 2000, '')`); err != nil {
+		t.Fatalf("insert receipt: %v", err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatalf("close raw db: %v", err)
+	}
+
+	store, err := Open(ctx, path)
+	if err != nil {
+		t.Fatalf("Open with upgrade: %v", err)
+	}
+	defer store.Close()
+
+	version, err := store.SchemaVersion(ctx)
+	if err != nil || version != SchemaVersion {
+		t.Fatalf("SchemaVersion = %d, %v; want %d", version, err, SchemaVersion)
+	}
+	receipt, ok, err := store.Receipt(ctx, "attempt-v2")
+	if err != nil || !ok {
+		t.Fatalf("v2 receipt after upgrade = %+v, %v, %v", receipt, ok, err)
+	}
+	if receipt.NodeID != "" || receipt.Nonce != "" || receipt.Backend != "" {
+		t.Errorf("upgraded v3 fields = %+v, want empty defaults", receipt)
 	}
 }
 
@@ -325,8 +409,9 @@ func TestReceiptSchemaStoresNoRawContent(t *testing.T) {
 	sort.Strings(columns)
 
 	want := []string{
-		"acked_at", "attempt_id", "created_at", "error_code", "input_digest",
-		"model_slug", "model_version", "output_digest", "signature", "status", "task_id",
+		"acked_at", "attempt_id", "backend", "created_at", "error_code", "input_digest",
+		"issued_at", "latency_ms", "model_slug", "model_version", "node_id", "nonce",
+		"output_digest", "signature", "status", "task_id",
 	}
 	if len(columns) != len(want) {
 		t.Fatalf("outbox columns = %v, want %v", columns, want)
@@ -334,6 +419,13 @@ func TestReceiptSchemaStoresNoRawContent(t *testing.T) {
 	for i := range want {
 		if columns[i] != want[i] {
 			t.Fatalf("outbox columns = %v, want %v", columns, want)
+		}
+	}
+	for _, forbidden := range []string{"payload", "input", "output", "result", "private_key", "result_json"} {
+		for _, column := range columns {
+			if column == forbidden {
+				t.Fatalf("outbox must not persist raw IO column %q", forbidden)
+			}
 		}
 	}
 }
