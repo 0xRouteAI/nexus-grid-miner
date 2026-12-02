@@ -106,8 +106,7 @@ services:
   tts:
     profiles: ["tts"]
     # Kokoro-FastAPI. Pin the release tag (better: the digest). cu126 covers
-    # GTX 900..RTX 40; use v0.10.0-cu128 on RTX 50 / Blackwell and
-    # ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0 on CPU-only nodes.
+    # GTX 900..RTX 40; use v0.10.0-cu128 on RTX 50 / Blackwell. GPU required.
     image: "${KOKORO_IMAGE:-ghcr.io/remsky/kokoro-fastapi-gpu:v0.10.0-cu126}"
     restart: unless-stopped
     networks:

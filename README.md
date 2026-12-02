@@ -235,7 +235,7 @@ Windows 见 [`RUN_WINDOWS.md`](RUN_WINDOWS.md)。
 ```dotenv
 COMPOSE_PROFILES=tts
 # 默认 ghcr.io/remsky/kokoro-fastapi-gpu:v0.10.0-cu126
-# RTX 50 系用 ...:v0.10.0-cu128；无 GPU 用 ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0
+# RTX 50 系用 ...:v0.10.0-cu128（仅支持 GPU，无 CPU 路线）
 KOKORO_IMAGE=ghcr.io/remsky/kokoro-fastapi-gpu:v0.10.0-cu126
 ```
 

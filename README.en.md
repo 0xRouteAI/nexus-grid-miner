@@ -235,7 +235,7 @@ The bootstrap step above only downloads TEI weights; the Kokoro image ships its 
 ```dotenv
 COMPOSE_PROFILES=tts
 # default ghcr.io/remsky/kokoro-fastapi-gpu:v0.10.0-cu126
-# RTX 50-series: ...:v0.10.0-cu128; CPU-only: ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0
+# RTX 50-series: ...:v0.10.0-cu128 (GPU only; no CPU variant)
 KOKORO_IMAGE=ghcr.io/remsky/kokoro-fastapi-gpu:v0.10.0-cu126
 ```
 
