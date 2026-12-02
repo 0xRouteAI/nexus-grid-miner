@@ -69,9 +69,9 @@ func TestFromEnvRejectsBadValues(t *testing.T) {
 		{"MINER_PRIVATE_KEY": ""},
 		{"MODEL": ""},
 		{"MODEL": "not-a-model"},
-		{"MODEL": "bge-m3,kokoro"},
 		// One GPU serves one model.
 		{"MODEL": "bge-m3,bge-reranker-v2-m3"},
+		{"MODEL": "kokoro,sdxl"},
 	}
 	for _, override := range cases {
 		env := baseEnv()
@@ -111,9 +111,23 @@ func TestParseModelAliases(t *testing.T) {
 	if !reflect.DeepEqual(models, []string{"bge-m3"}) {
 		t.Fatalf("models = %v", models)
 	}
-	// Models this network does not serve fail loudly with a clear message.
-	if _, err := parseModels("bge-m3,kokoro"); err == nil {
-		t.Fatal("kokoro must be rejected")
+
+	// The artifact models are launch models now: aliases collapse onto the
+	// catalog slug instead of failing.
+	models, err = parseModels("kokoro, tts, speech")
+	if err != nil {
+		t.Fatalf("parseModels tts: %v", err)
+	}
+	if !reflect.DeepEqual(models, []string{"kokoro"}) {
+		t.Fatalf("tts aliases = %v", models)
+	}
+
+	models, err = parseModels("SDXL, stable-diffusion, comfyui, image, images")
+	if err != nil {
+		t.Fatalf("parseModels image: %v", err)
+	}
+	if !reflect.DeepEqual(models, []string{"sdxl"}) {
+		t.Fatalf("image aliases = %v", models)
 	}
 
 	models, err = parseModels("bge-reranker, reranker, cross-encoder, RERANK")
@@ -150,5 +164,40 @@ func TestEnabledModel(t *testing.T) {
 	cfg := &Config{Enabled: []string{"bge-m3"}}
 	if !cfg.EnabledModel("bge-m3") || cfg.EnabledModel("bge-reranker-v2-m3") {
 		t.Fatalf("EnabledModel is wrong for %v", cfg.Enabled)
+	}
+}
+
+func TestFromEnvReadsArtifactBackends(t *testing.T) {
+	env := baseEnv()
+	env["MODEL"] = "tts"
+	env["TTS_URL"] = "http://speech:80/"
+	env["TTS_MODEL_ID"] = "hexgrad/Kokoro-82M"
+	env["IMAGE_URL"] = "http://painter:80/"
+	setEnv(t, env)
+
+	cfg, err := FromEnv()
+	if err != nil {
+		t.Fatalf("FromEnv: %v", err)
+	}
+	if !reflect.DeepEqual(cfg.Enabled, []string{"kokoro"}) {
+		t.Fatalf("enabled = %v", cfg.Enabled)
+	}
+	if cfg.TTSURL != "http://speech:80" || cfg.TTSHealthURL != "http://speech:80/health" {
+		t.Fatalf("TTS urls = %q / %q", cfg.TTSURL, cfg.TTSHealthURL)
+	}
+	if cfg.TTSGenerateURL() != "http://speech:80/tts" {
+		t.Fatalf("TTS generate url = %q", cfg.TTSGenerateURL())
+	}
+	if cfg.TTSModelID != "hexgrad/Kokoro-82M" {
+		t.Fatalf("TTS model id = %q", cfg.TTSModelID)
+	}
+
+	// Image defaults stay independent of MODEL: one GPU runs one backend, but
+	// the unused URL keeps a sane default for MODEL_ENDPOINTS overrides.
+	if cfg.ImageURL != "http://painter:80" || cfg.ImageHealthURL != "http://painter:80/health" {
+		t.Fatalf("image urls = %q / %q", cfg.ImageURL, cfg.ImageHealthURL)
+	}
+	if cfg.ImageGenerateURL() != "http://painter:80/image" || cfg.ImageModelID != "sdxl" {
+		t.Fatalf("image generate url / model id = %q / %q", cfg.ImageGenerateURL(), cfg.ImageModelID)
 	}
 }

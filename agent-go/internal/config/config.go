@@ -38,8 +38,8 @@ type Config struct {
 	CatalogRefreshSecs int
 	VRAMHeadroomMB     uint64
 	RequireModelInfo   bool
-	// ModelEndpoints maps a model slug to its TEI base URL, overriding the
-	// shared TEI_URL/RERANK_URL. Format: `bge-m3=http://tei:80`.
+	// ModelEndpoints maps a model slug to its backend base URL, overriding the
+	// shared TEI_URL/RERANK_URL/TTS_URL/IMAGE_URL. Format: `bge-m3=http://tei:80`.
 	ModelEndpoints map[string]string
 
 	TEIURL          string
@@ -48,6 +48,12 @@ type Config struct {
 	RerankURL       string
 	RerankHealthURL string
 	RerankModelID   string
+	TTSURL          string
+	TTSHealthURL    string
+	TTSModelID      string
+	ImageURL        string
+	ImageHealthURL  string
+	ImageModelID    string
 }
 
 // FromEnv loads configuration and validates it, returning an error instead of
@@ -60,7 +66,8 @@ func FromEnv() (*Config, error) {
 		rawModel = envOptional("ENABLED_MODELS")
 	}
 	if rawModel == "" {
-		return nil, fmt.Errorf("MODEL is required: the one model this GPU serves (bge-m3 or bge-reranker-v2-m3)")
+		return nil, fmt.Errorf("MODEL is required: the one model this GPU serves " +
+			"(bge-m3, bge-reranker-v2-m3, kokoro or sdxl)")
 	}
 	enabled, err := parseModels(rawModel)
 	if err != nil {
@@ -101,6 +108,8 @@ func FromEnv() (*Config, error) {
 
 	teiURL := trimURL(envString("TEI_URL", "http://embeddings:80"))
 	rerankURL := trimURL(envString("RERANK_URL", "http://reranker:80"))
+	ttsURL := trimURL(envString("TTS_URL", "http://tts:80"))
+	imageURL := trimURL(envString("IMAGE_URL", "http://sdxl:80"))
 
 	cfg := &Config{
 		ServerURL:       serverURL,
@@ -132,6 +141,12 @@ func FromEnv() (*Config, error) {
 		RerankURL:       rerankURL,
 		RerankHealthURL: envString("RERANK_HEALTH_URL", rerankURL+"/health"),
 		RerankModelID:   envString("RERANK_MODEL_ID", "BAAI/bge-reranker-v2-m3"),
+		TTSURL:          ttsURL,
+		TTSHealthURL:    envString("TTS_HEALTH_URL", ttsURL+"/health"),
+		TTSModelID:      envString("TTS_MODEL_ID", "kokoro"),
+		ImageURL:        imageURL,
+		ImageHealthURL:  envString("IMAGE_HEALTH_URL", imageURL+"/health"),
+		ImageModelID:    envString("IMAGE_MODEL_ID", "sdxl"),
 	}
 
 	if strings.TrimSpace(cfg.Wallet) == "" {
@@ -156,6 +171,12 @@ func (c *Config) TEIEmbedURL() string { return c.TEIURL + "/embed" }
 
 // TEIRerankURL is the TEI cross-encoder endpoint.
 func (c *Config) TEIRerankURL() string { return c.RerankURL + "/rerank" }
+
+// TTSGenerateURL is the speech backend's synthesis endpoint.
+func (c *Config) TTSGenerateURL() string { return c.TTSURL + "/tts" }
+
+// ImageGenerateURL is the image backend's generation endpoint.
+func (c *Config) ImageGenerateURL() string { return c.ImageURL + "/image" }
 
 func trimURL(s string) string {
 	return strings.TrimRight(strings.TrimSpace(s), "/")
@@ -196,11 +217,13 @@ func parseModels(raw string) ([]string, error) {
 			canonical = "bge-m3"
 		case "bge-reranker-v2-m3", "bge-reranker", "reranker", "rerank", "cross-encoder":
 			canonical = "bge-reranker-v2-m3"
-		case "kokoro", "tts", "speech", "sdxl", "comfyui", "image", "images":
-			return nil, fmt.Errorf("MODEL: %q is not served by this network yet; "+
-				"use bge-m3,bge-reranker-v2-m3", normalized)
+		case "kokoro", "tts", "speech":
+			canonical = "kokoro"
+		case "sdxl", "stable-diffusion", "comfyui", "image", "images":
+			canonical = "sdxl"
 		default:
-			return nil, fmt.Errorf("unknown MODEL %q (use bge-m3 or bge-reranker-v2-m3)", normalized)
+			return nil, fmt.Errorf("unknown MODEL %q "+
+				"(use bge-m3, bge-reranker-v2-m3, kokoro or sdxl)", normalized)
 		}
 		if !seen[canonical] {
 			seen[canonical] = true

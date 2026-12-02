@@ -155,6 +155,18 @@ func DefaultAdverts(enabled []string) []protocol.ModelAdvert {
 				Capability: protocol.CapRerank, Backend: "tei-rerank",
 				ModelRef: "BAAI/bge-reranker-v2-m3",
 			})
+		case protocol.ModelTTS:
+			out = append(out, protocol.ModelAdvert{
+				Slug: protocol.ModelTTS, Version: "1.0.0",
+				Capability: protocol.CapTTS, Backend: "kokoro",
+				ModelRef: "kokoro",
+			})
+		case protocol.ModelImage:
+			out = append(out, protocol.ModelAdvert{
+				Slug: protocol.ModelImage, Version: "1.0.0",
+				Capability: protocol.CapImage, Backend: "sdxl",
+				ModelRef: "sdxl",
+			})
 		}
 	}
 	return out
