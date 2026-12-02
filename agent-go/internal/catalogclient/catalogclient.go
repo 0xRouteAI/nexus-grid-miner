@@ -164,8 +164,8 @@ func DefaultAdverts(enabled []string) []protocol.ModelAdvert {
 		case protocol.ModelImage:
 			out = append(out, protocol.ModelAdvert{
 				Slug: protocol.ModelImage, Version: "1.0.0",
-				Capability: protocol.CapImage, Backend: "sdxl",
-				ModelRef: "sdxl",
+				Capability: protocol.CapImage, Backend: "comfyui",
+				ModelRef: "sd_xl_base_1.0.safetensors",
 			})
 		}
 	}

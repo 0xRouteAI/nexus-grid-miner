@@ -54,6 +54,10 @@ type Config struct {
 	ImageURL        string
 	ImageHealthURL  string
 	ImageModelID    string
+	// RequireTTSModelInfo enables the best-effort Kokoro model check
+	// (GET /v1/models). Kokoro-FastAPI has no /info equivalent, so this is
+	// off by default; the image checkpoint check stays on with RequireModelInfo.
+	RequireTTSModelInfo bool
 }
 
 // FromEnv loads configuration and validates it, returning an error instead of
@@ -108,8 +112,8 @@ func FromEnv() (*Config, error) {
 
 	teiURL := trimURL(envString("TEI_URL", "http://embeddings:80"))
 	rerankURL := trimURL(envString("RERANK_URL", "http://reranker:80"))
-	ttsURL := trimURL(envString("TTS_URL", "http://tts:80"))
-	imageURL := trimURL(envString("IMAGE_URL", "http://sdxl:80"))
+	ttsURL := trimURL(envString("TTS_URL", "http://tts:8880"))
+	imageURL := trimURL(envString("IMAGE_URL", "http://image:7860"))
 
 	cfg := &Config{
 		ServerURL:       serverURL,
@@ -145,8 +149,10 @@ func FromEnv() (*Config, error) {
 		TTSHealthURL:    envString("TTS_HEALTH_URL", ttsURL+"/health"),
 		TTSModelID:      envString("TTS_MODEL_ID", "kokoro"),
 		ImageURL:        imageURL,
-		ImageHealthURL:  envString("IMAGE_HEALTH_URL", imageURL+"/health"),
-		ImageModelID:    envString("IMAGE_MODEL_ID", "sdxl"),
+		ImageHealthURL:  envString("IMAGE_HEALTH_URL", imageURL+"/system_stats"),
+		ImageModelID:    envString("IMAGE_MODEL_ID", "sd_xl_base_1.0.safetensors"),
+
+		RequireTTSModelInfo: envBool("TTS_REQUIRE_MODEL_INFO_MATCH", false),
 	}
 
 	if strings.TrimSpace(cfg.Wallet) == "" {
@@ -172,11 +178,11 @@ func (c *Config) TEIEmbedURL() string { return c.TEIURL + "/embed" }
 // TEIRerankURL is the TEI cross-encoder endpoint.
 func (c *Config) TEIRerankURL() string { return c.RerankURL + "/rerank" }
 
-// TTSGenerateURL is the speech backend's synthesis endpoint.
-func (c *Config) TTSGenerateURL() string { return c.TTSURL + "/tts" }
+// TTSGenerateURL is the Kokoro-FastAPI speech endpoint.
+func (c *Config) TTSGenerateURL() string { return c.TTSURL + "/v1/audio/speech" }
 
-// ImageGenerateURL is the image backend's generation endpoint.
-func (c *Config) ImageGenerateURL() string { return c.ImageURL + "/image" }
+// ImageGenerateURL is the ComfyUI prompt submission endpoint.
+func (c *Config) ImageGenerateURL() string { return c.ImageURL + "/prompt" }
 
 func trimURL(s string) string {
 	return strings.TrimRight(strings.TrimSpace(s), "/")

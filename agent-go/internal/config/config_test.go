@@ -170,9 +170,9 @@ func TestEnabledModel(t *testing.T) {
 func TestFromEnvReadsArtifactBackends(t *testing.T) {
 	env := baseEnv()
 	env["MODEL"] = "tts"
-	env["TTS_URL"] = "http://speech:80/"
-	env["TTS_MODEL_ID"] = "hexgrad/Kokoro-82M"
-	env["IMAGE_URL"] = "http://painter:80/"
+	env["TTS_URL"] = "http://speech:8880/"
+	env["TTS_MODEL_ID"] = "kokoro"
+	env["IMAGE_URL"] = "http://painter:7860/"
 	setEnv(t, env)
 
 	cfg, err := FromEnv()
@@ -182,22 +182,55 @@ func TestFromEnvReadsArtifactBackends(t *testing.T) {
 	if !reflect.DeepEqual(cfg.Enabled, []string{"kokoro"}) {
 		t.Fatalf("enabled = %v", cfg.Enabled)
 	}
-	if cfg.TTSURL != "http://speech:80" || cfg.TTSHealthURL != "http://speech:80/health" {
+	if cfg.TTSURL != "http://speech:8880" || cfg.TTSHealthURL != "http://speech:8880/health" {
 		t.Fatalf("TTS urls = %q / %q", cfg.TTSURL, cfg.TTSHealthURL)
 	}
-	if cfg.TTSGenerateURL() != "http://speech:80/tts" {
+	if cfg.TTSGenerateURL() != "http://speech:8880/v1/audio/speech" {
 		t.Fatalf("TTS generate url = %q", cfg.TTSGenerateURL())
 	}
-	if cfg.TTSModelID != "hexgrad/Kokoro-82M" {
-		t.Fatalf("TTS model id = %q", cfg.TTSModelID)
+	// Kokoro has no /info; the family check is opt-in and off by default.
+	if cfg.RequireTTSModelInfo {
+		t.Fatal("TTS identity check must default to off")
 	}
 
-	// Image defaults stay independent of MODEL: one GPU runs one backend, but
-	// the unused URL keeps a sane default for MODEL_ENDPOINTS overrides.
-	if cfg.ImageURL != "http://painter:80" || cfg.ImageHealthURL != "http://painter:80/health" {
+	// ComfyUI defaults to the prompt API on 7860 and probes /system_stats.
+	if cfg.ImageURL != "http://painter:7860" || cfg.ImageHealthURL != "http://painter:7860/system_stats" {
 		t.Fatalf("image urls = %q / %q", cfg.ImageURL, cfg.ImageHealthURL)
 	}
-	if cfg.ImageGenerateURL() != "http://painter:80/image" || cfg.ImageModelID != "sdxl" {
-		t.Fatalf("image generate url / model id = %q / %q", cfg.ImageGenerateURL(), cfg.ImageModelID)
+	if cfg.ImageGenerateURL() != "http://painter:7860/prompt" {
+		t.Fatalf("image generate url = %q", cfg.ImageGenerateURL())
+	}
+	if cfg.ImageModelID != "sd_xl_base_1.0.safetensors" {
+		t.Fatalf("image model id = %q", cfg.ImageModelID)
+	}
+}
+
+func TestFromEnvArtifactDefaults(t *testing.T) {
+	env := baseEnv()
+	env["MODEL"] = "image"
+	setEnv(t, env)
+
+	cfg, err := FromEnv()
+	if err != nil {
+		t.Fatalf("FromEnv: %v", err)
+	}
+	if !reflect.DeepEqual(cfg.Enabled, []string{"sdxl"}) {
+		t.Fatalf("enabled = %v", cfg.Enabled)
+	}
+	if cfg.TTSURL != "http://tts:8880" || cfg.TTSHealthURL != "http://tts:8880/health" {
+		t.Fatalf("TTS defaults = %q / %q", cfg.TTSURL, cfg.TTSHealthURL)
+	}
+	if cfg.ImageURL != "http://image:7860" || cfg.ImageHealthURL != "http://image:7860/system_stats" {
+		t.Fatalf("image defaults = %q / %q", cfg.ImageURL, cfg.ImageHealthURL)
+	}
+
+	env["TTS_REQUIRE_MODEL_INFO_MATCH"] = "true"
+	setEnv(t, env)
+	cfg, err = FromEnv()
+	if err != nil {
+		t.Fatalf("FromEnv: %v", err)
+	}
+	if !cfg.RequireTTSModelInfo {
+		t.Fatal("TTS_REQUIRE_MODEL_INFO_MATCH=true was ignored")
 	}
 }
