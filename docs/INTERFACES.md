@@ -181,10 +181,20 @@ agent 读取 `protocol_version`、`reputation`、`heartbeat_secs`，其他字段
  "artifact": {"mime": "audio/wav", "bytes": 123456, "sha256": "<hex>"}}
 ```
 
-- 后端契约：`POST /tts` 返回音频字节，`POST /image` 返回图片字节；两者都有 `GET /health` 与 `GET /info`。
+- 后端：TTS 用 **Kokoro-FastAPI**（`POST /v1/audio/speech`，OpenAI 兼容），生图用 **ComfyUI**（`POST /prompt` 提交 API 格式工作流）。
+- TTS 映射：`text`→`input`、`voice`→`voice`，固定 `response_format=wav`、`speed=1.0`；`voice` 为空时省略，由服务端默认音色决定。
+- 生图映射：`prompt`→正向提示词、`width/height/steps`→`EmptyLatentImage`/`KSampler`；`ckpt_name` 取模型目录的 `model_ref`。换 checkpoint 只要改目录条目，agent 不改代码。
+- 服务端 payload 与框架无关：TTS 仍是 `{text, voice}`，生图仍是 `{prompt, width, height, steps}`；agent 负责映射到具体框架。
 - 没带 `upload` 的 task 行为与旧版本完全一致；产物型任务缺少 `upload` 直接按任务失败上报。
 - agent 用 PUT 上传产物，`Content-Type` 为 `audio/wav` 或 `image/png`，失败按任务失败上报；超过 `max_bytes` 不生成、不上传。
 - `artifact` 与 `result` 互斥；两者同时出现时以 `artifact` 为准。
+
+**生图取图流程（ComfyUI）**
+
+1. `POST /prompt` 提交固定 txt2img 工作流，`ckpt_name` 取模型目录的 `model_ref`，返回 `prompt_id`；
+2. 轮询 `GET /history/{prompt_id}`（750ms，受任务 deadline 约束），取 `SaveImage` 的 `images[0]`；
+3. `GET /view?filename=…&subfolder=…&type=output` 取 PNG 字节，算 sha256 后上传；
+4. history 报错、队列被清空、超时都会让任务失败；ctx 取消时调用 `POST /interrupt`。
 
 ### A.8 `result`
 
