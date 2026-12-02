@@ -50,7 +50,6 @@ type Config struct {
 	RerankModelID   string
 	TTSURL          string
 	TTSHealthURL    string
-	TTSModelID      string
 	ImageURL        string
 	ImageHealthURL  string
 	ImageModelID    string
@@ -147,7 +146,6 @@ func FromEnv() (*Config, error) {
 		RerankModelID:   envString("RERANK_MODEL_ID", "BAAI/bge-reranker-v2-m3"),
 		TTSURL:          ttsURL,
 		TTSHealthURL:    envString("TTS_HEALTH_URL", ttsURL+"/health"),
-		TTSModelID:      envString("TTS_MODEL_ID", "kokoro"),
 		ImageURL:        imageURL,
 		ImageHealthURL:  envString("IMAGE_HEALTH_URL", imageURL+"/system_stats"),
 		ImageModelID:    envString("IMAGE_MODEL_ID", "sd_xl_base_1.0.safetensors"),

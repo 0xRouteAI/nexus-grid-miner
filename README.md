@@ -239,7 +239,7 @@ COMPOSE_PROFILES=tts
 KOKORO_IMAGE=ghcr.io/remsky/kokoro-fastapi-gpu:v0.10.0-cu126
 ```
 
-agent 调用 `POST /v1/audio/speech`（`input`=text、`voice`=voice、固定 `response_format=wav`、`speed=1.0`），探活 `GET /health`。Kokoro-FastAPI 没有 `/info` 等价物，所以模型身份检查默认关闭；需要时用 `TTS_REQUIRE_MODEL_INFO_MATCH=true`，它只校验 `GET /v1/models` 是否列出 `TTS_MODEL_ID`（模型家族，不是权重哈希）。
+agent 调用 `POST /v1/audio/speech`（`input`=text、`voice`=voice、固定 `response_format=wav`、`speed=1.0`），探活 `GET /health`。Kokoro-FastAPI 没有 `/info` 等价物，所以模型身份检查默认关闭；需要时用 `TTS_REQUIRE_MODEL_INFO_MATCH=true`，它只校验 `GET /v1/models` 是否列出该模型的目录 `model_ref`（不是权重哈希）。`POST /v1/audio/speech` 的 `model` 字段同样取自目录 `model_ref`，因此同一 agent 可以按目录条目运行多个 TTS 模型。
 
 **生图：ComfyUI**
 

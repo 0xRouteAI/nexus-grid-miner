@@ -31,8 +31,7 @@ const (
 	mimeImagePNG = "image/png"
 
 	// Kokoro-FastAPI is OpenAI-compatible: the agent always asks for WAV at
-	// speed 1.0 and the "kokoro" model id.
-	ttsRequestModel  = "kokoro"
+	// speed 1.0. The model id comes from the route's catalog model_ref.
 	ttsAudioFormat   = "wav"
 	ttsDefaultSpeed  = 1.0
 	ttsSpeechPath    = "/v1/audio/speech"
@@ -306,17 +305,12 @@ func (e *Engine) shouldVerifyModelInfo(capability string) bool {
 	return true
 }
 
-// verifyTTSModel is the best-effort Kokoro check: GET /v1/models lists the
-// OpenAI-compatible model ids ("kokoro", "tts-1", ...). It proves the service
-// speaks the configured model family, not the exact weight hash, which is why
-// it is opt-in (TTS_REQUIRE_MODEL_INFO_MATCH).
+// verifyTTSModel is the best-effort identity check: GET /v1/models must list
+// the route's catalog model_ref ("kokoro", "qwen3-tts", ...). It proves the
+// endpoint serves that model id, not the exact weight hash, which is why it is
+// opt-in (TTS_REQUIRE_MODEL_INFO_MATCH).
 func (e *Engine) verifyTTSModel(ctx context.Context, advert protocol.ModelAdvert, endpoint string) error {
-	// Kokoro's OpenAI model ids are not catalog refs, so the operator-held
-	// TTS_MODEL_ID wins; the catalog model_ref is only a fallback.
-	expected := strings.TrimSpace(e.cfg.TTSModelID)
-	if expected == "" {
-		expected = strings.TrimSpace(advert.ModelRef)
-	}
+	expected := strings.TrimSpace(advert.ModelRef)
 	if expected == "" {
 		return nil
 	}
@@ -437,10 +431,6 @@ func (e *Engine) expectedModelRef(capability string) string {
 		return e.cfg.TEIModelID
 	case protocol.CapRerank:
 		return e.cfg.RerankModelID
-	case protocol.CapTTS:
-		return e.cfg.TTSModelID
-	case protocol.CapImage:
-		return e.cfg.ImageModelID
 	default:
 		return ""
 	}
@@ -613,7 +603,7 @@ func (e *Engine) executeInner(ctx context.Context, task Task) (any, error) {
 		if endpoint == "" {
 			endpoint = e.cfg.TTSURL
 		}
-		return e.ttsAt(ctx, endpoint, task.Payload, task.Upload)
+		return e.ttsAt(ctx, endpoint, modelRef, task.Payload, task.Upload)
 	case protocol.CapImage:
 		if endpoint == "" {
 			endpoint = e.cfg.ImageURL
@@ -810,7 +800,7 @@ func parseRerankResponse(raw []byte, documentCount int) ([]map[string]any, error
 // ttsAt synthesises speech through Kokoro-FastAPI
 // (`POST /v1/audio/speech`) and uploads the WAV bytes to the task's upload
 // target. The server payload is framework-neutral: text, voice.
-func (e *Engine) ttsAt(ctx context.Context, endpoint string, payload json.RawMessage, upload *protocol.Upload) (any, error) {
+func (e *Engine) ttsAt(ctx context.Context, endpoint, modelRef string, payload json.RawMessage, upload *protocol.Upload) (any, error) {
 	var body struct {
 		Text  string `json:"text"`
 		Voice string `json:"voice"`
@@ -834,10 +824,15 @@ func (e *Engine) ttsAt(ctx context.Context, endpoint string, payload json.RawMes
 	}
 
 	request := map[string]any{
-		"model":           ttsRequestModel,
 		"input":           body.Text,
 		"response_format": ttsAudioFormat,
 		"speed":           ttsDefaultSpeed,
+	}
+	// The OpenAI-compatible model id is the catalog model_ref of this route, so
+	// one agent can serve several TTS models with distinct endpoints. An empty
+	// model_ref leaves the field out and lets the backend use its default.
+	if model := strings.TrimSpace(modelRef); model != "" {
+		request["model"] = model
 	}
 	// An empty voice means "server default"; omitting it keeps Kokoro from
 	// rejecting the request as an unknown voice.

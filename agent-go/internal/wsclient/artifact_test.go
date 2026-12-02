@@ -98,7 +98,6 @@ func TestRunOnceCompletesArtifactTask(t *testing.T) {
 		Wallet:               "0xTEST000000000000000000000000000000000001",
 		TTSURL:               tts.URL,
 		TTSHealthURL:         tts.URL + "/health",
-		TTSModelID:           "kokoro",
 		RequireModelInfo:     true,
 		ProbeTimeoutMS:       2_000,
 		Enabled:              []string{protocol.ModelTTS},

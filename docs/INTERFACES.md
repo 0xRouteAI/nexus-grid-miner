@@ -182,7 +182,7 @@ agent 读取 `protocol_version`、`reputation`、`heartbeat_secs`，其他字段
 ```
 
 - 后端：TTS 用 **Kokoro-FastAPI**（`POST /v1/audio/speech`，OpenAI 兼容），生图用 **ComfyUI**（`POST /prompt` 提交 API 格式工作流）。
-- TTS 映射：`text`→`input`、`voice`→`voice`，固定 `response_format=wav`、`speed=1.0`；`voice` 为空时省略，由服务端默认音色决定。
+- TTS 映射：`text`→`input`、`voice`→`voice`，固定 `response_format=wav`、`speed=1.0`；`model` 字段随目录条目走（取该路由的 `model_ref`），同一 agent 可按目录条目运行多个 TTS 模型；`voice` 为空时省略，由服务端默认音色决定。开启 `TTS_REQUIRE_MODEL_INFO_MATCH` 时，`GET /v1/models` 也按同一 `model_ref` 校验。
 - 生图映射：`prompt`→正向提示词、`width/height/steps`→`EmptyLatentImage`/`KSampler`；`ckpt_name` 取模型目录的 `model_ref`。换 checkpoint 只要改目录条目，agent 不改代码。
 - 服务端 payload 与框架无关：TTS 仍是 `{text, voice}`，生图仍是 `{prompt, width, height, steps}`；agent 负责映射到具体框架。
 - 没带 `upload` 的 task 行为与旧版本完全一致；产物型任务缺少 `upload` 直接按任务失败上报。

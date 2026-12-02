@@ -70,7 +70,6 @@ func artifactBackendConfig(ttsURL, imageURL string) *config.Config {
 		InferenceTimeoutSecs: 10,
 		TTSURL:               ttsURL,
 		TTSHealthURL:         ttsURL + "/health",
-		TTSModelID:           "kokoro",
 		ImageURL:             imageURL,
 		ImageHealthURL:       imageURL + "/system_stats",
 		ImageModelID:         "sd_xl_base_1.0.safetensors",
@@ -78,19 +77,29 @@ func artifactBackendConfig(ttsURL, imageURL string) *config.Config {
 	}
 }
 
-func testTTSEngine(url string) *Engine {
+// testTTSEngineWithModel registers one TTS route whose catalog model_ref is
+// the backend model id the engine must inject.
+func testTTSEngineWithModel(url, modelRef string) *Engine {
+	advert := protocol.ModelAdvert{
+		Slug: protocol.ModelTTS, Version: "1.0.0",
+		Capability: protocol.CapTTS, Backend: "kokoro", ModelRef: modelRef,
+	}
 	return &Engine{
 		cfg: &config.Config{
 			InferenceTimeoutSecs: 10,
 			TTSURL:               url,
 			TTSHealthURL:         url + "/health",
-			TTSModelID:           "kokoro",
 			Enabled:              []string{protocol.ModelTTS},
 		},
 		client:       &http.Client{Timeout: 5 * time.Second},
 		capabilities: []string{protocol.ModelTTS},
+		routes: map[string]route{
+			advert.Key(): {Advert: advert, Endpoint: url, Health: url + "/health"},
+		},
 	}
 }
+
+func testTTSEngine(url string) *Engine { return testTTSEngineWithModel(url, "kokoro") }
 
 func testImageEngine(url string) *Engine {
 	return &Engine{
@@ -187,6 +196,28 @@ func TestTTSBackendUploadsArtifact(t *testing.T) {
 	}
 	if string(body) != string(audio) {
 		t.Fatalf("uploaded %d bytes, want %d", len(body), len(audio))
+	}
+}
+
+// TestTTSModelFollowsCatalogModelRef proves the OpenAI "model" field is the
+// route's model_ref, so one agent can serve several TTS models (kokoro,
+// Qwen3-TTS, ...) with their own MODEL_ENDPOINTS and catalog entries.
+func TestTTSModelFollowsCatalogModelRef(t *testing.T) {
+	var gotBody map[string]any
+	tts := fakemedia.TTS(fakemedia.Options{
+		ModelID: "qwen3-tts",
+		Body:    func(body map[string]any) { gotBody = body },
+	})
+	defer tts.Close()
+	sink := newUploadSink(t, 0)
+
+	e := testTTSEngineWithModel(tts.URL, "qwen3-tts")
+	if _, err := e.executeInner(context.Background(), ttsTask(t,
+		&protocol.Upload{URL: sink.server.URL + "/jobs/x.wav"})); err != nil {
+		t.Fatalf("executeInner: %v", err)
+	}
+	if gotBody["model"] != "qwen3-tts" {
+		t.Fatalf("model = %v, want the catalog model_ref", gotBody["model"])
 	}
 }
 
@@ -503,6 +534,7 @@ func TestNewVerifiesArtifactBackendIdentity(t *testing.T) {
 	}
 
 	// The probed engine serves the TTS task end to end, using the exact route.
+
 	sink := newUploadSink(t, 0)
 	result, latency, errMsg := bothEng.ExecuteTaskContext(context.Background(), protocol.ServerMessage{
 		Type:       "task",
@@ -538,7 +570,7 @@ func TestTTSIdentityCheckIsOptIn(t *testing.T) {
 
 	advert := protocol.ModelAdvert{
 		Slug: protocol.ModelTTS, Version: "1.0.0",
-		Capability: protocol.CapTTS, Backend: "kokoro",
+		Capability: protocol.CapTTS, Backend: "kokoro", ModelRef: "kokoro",
 	}
 
 	cfg := artifactBackendConfig(tts.URL, image.URL)
@@ -548,10 +580,10 @@ func TestTTSIdentityCheckIsOptIn(t *testing.T) {
 
 	cfg.RequireTTSModelInfo = true
 	if _, err := New(context.Background(), cfg, advert); err == nil {
-		t.Fatal("New accepted a TTS backend that does not list the configured model")
+		t.Fatal("New accepted a TTS backend that does not list the route model_ref")
 	}
 
-	cfg.TTSModelID = "kokoro-v2"
+	advert.ModelRef = "kokoro-v2"
 	if _, err := New(context.Background(), cfg, advert); err != nil {
 		t.Fatalf("New with a matching TTS model list: %v", err)
 	}

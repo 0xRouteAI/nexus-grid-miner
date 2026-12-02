@@ -171,7 +171,6 @@ func TestFromEnvReadsArtifactBackends(t *testing.T) {
 	env := baseEnv()
 	env["MODEL"] = "tts"
 	env["TTS_URL"] = "http://speech:8880/"
-	env["TTS_MODEL_ID"] = "kokoro"
 	env["IMAGE_URL"] = "http://painter:7860/"
 	setEnv(t, env)
 

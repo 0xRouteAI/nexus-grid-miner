@@ -239,7 +239,7 @@ COMPOSE_PROFILES=tts
 KOKORO_IMAGE=ghcr.io/remsky/kokoro-fastapi-gpu:v0.10.0-cu126
 ```
 
-The agent calls `POST /v1/audio/speech` (`input`=text, `voice`=voice, fixed `response_format=wav`, `speed=1.0`) and probes `GET /health`. Kokoro-FastAPI has no `/info` equivalent, so the model identity check is off by default; set `TTS_REQUIRE_MODEL_INFO_MATCH=true` to assert that `GET /v1/models` lists `TTS_MODEL_ID` (model family, not weight hash).
+The agent calls `POST /v1/audio/speech` (`input`=text, `voice`=voice, fixed `response_format=wav`, `speed=1.0`) and probes `GET /health`. Kokoro-FastAPI has no `/info` equivalent, so the model identity check is off by default; set `TTS_REQUIRE_MODEL_INFO_MATCH=true` to assert that `GET /v1/models` lists this route's catalog `model_ref` (not the weight hash). The `model` field of `POST /v1/audio/speech` is that same `model_ref`, so one agent can serve several TTS models by catalog entry.
 
 **Images: ComfyUI**
 
