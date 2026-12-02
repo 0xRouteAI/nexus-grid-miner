@@ -166,10 +166,31 @@ agent 读取 `protocol_version`、`reputation`、`heartbeat_secs`，其他字段
 
 `index` 不越界、不重复；`relevance_score` 在 `[0, 1]`；不回传文档原文。
 
+**产物任务（tts / image）**
+
+```json
+// task（只有产物型后端带 upload）
+{"type": "task", "task_id": "0f4e2152-...", "capability": "tts",
+ "model": "kokoro", "version": "1.0.0", "backend": "kokoro",
+ "payload": {"text": "hello", "voice": "af_heart"}, "deadline_ms": 25000,
+ "upload": {"url": "https://artifacts.example.com/jobs/0f4e2152-....wav",
+            "headers": {"Content-Type": "audio/wav"}, "max_bytes": 52428800}}
+// image payload：{"prompt": "...", "width": 1024, "height": 1024, "steps": 30}
+// result
+{"type": "result", "task_id": "0f4e2152-...", "ok": true, "latency_ms": 812,
+ "artifact": {"mime": "audio/wav", "bytes": 123456, "sha256": "<hex>"}}
+```
+
+- 后端契约：`POST /tts` 返回音频字节，`POST /image` 返回图片字节；两者都有 `GET /health` 与 `GET /info`。
+- 没带 `upload` 的 task 行为与旧版本完全一致；产物型任务缺少 `upload` 直接按任务失败上报。
+- agent 用 PUT 上传产物，`Content-Type` 为 `audio/wav` 或 `image/png`，失败按任务失败上报；超过 `max_bytes` 不生成、不上传。
+- `artifact` 与 `result` 互斥；两者同时出现时以 `artifact` 为准。
+
 ### A.8 `result`
 
 ```json
 {"type": "result", "task_id": "0f4e2152-...", "ok": true, "latency_ms": 143, "result": {...}}
+{"type": "result", "task_id": "0f4e2152-...", "ok": true, "latency_ms": 812, "artifact": {"mime": "audio/wav", "bytes": 123456, "sha256": "<hex>"}}
 {"type": "result", "task_id": "0f4e2152-...", "ok": false, "latency_ms": 800, "error": "TEI /rerank returned HTTP 500"}
 ```
 
