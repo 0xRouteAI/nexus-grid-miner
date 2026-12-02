@@ -1,0 +1,20 @@
+{
+  "type": "task",
+  "task_id": "task-tts-1",
+  "capability": "tts",
+  "model": "kokoro",
+  "version": "1.0.0",
+  "backend": "kokoro",
+  "payload": {
+    "text": "NEXUS GRID is online.",
+    "voice": "af_heart"
+  },
+  "deadline_ms": 25000,
+  "upload": {
+    "url": "https://artifacts.example.com/jobs/task-tts-1.wav",
+    "headers": {
+      "Content-Type": "audio/wav"
+    },
+    "max_bytes": 52428800
+  }
+}

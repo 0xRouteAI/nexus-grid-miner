@@ -9,8 +9,9 @@ package protocol
 // plane's internal/contract/testdata/wire; the platform CI job diffs them.
 const (
 	// ContractVersion is the published HTTP/WS contract version
-	// (NEXUS-GRID/api/VERSION) this agent was built against.
-	ContractVersion = "1.0.0"
+	// (NEXUS-GRID/api/VERSION) this agent was built against. 1.1.0 adds the
+	// optional artifact upload protocol without changing the wire version.
+	ContractVersion = "1.1.0"
 
 	// WireEndpoint is the fixed WebSocket path the agent dials.
 	WireEndpoint = "/ws/miner"
@@ -21,7 +22,8 @@ const (
 
 	// WireVersionV2 is the negotiated wire version: a strict superset of v1
 	// that adds only optional properties (`protocol_version`, `features` on
-	// register/registered and `usage` on result).
+	// register/registered, `usage` on result, `upload` on task and `artifact`
+	// on result).
 	WireVersionV2 = 2
 )
 

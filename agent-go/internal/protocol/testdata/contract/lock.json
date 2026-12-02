@@ -1,6 +1,6 @@
 {
   "contract": "nexus-grid",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "endpoint": "/ws/miner",
   "wire_versions": [1, 2],
   "latest_wire_version": 2,
@@ -11,9 +11,9 @@
     "commit": "c9c406ef65a1334752d8236b3a16544c8318caf0"
   },
   "published": {
-    "ws_compat_report.json": "9cae60a3b8b498d9c3dff3c07fd5b04085e9e59fef43635d09ef09ff55907a37",
+    "ws_compat_report.json": "d7e5256ae0a7c28e13fe61fbdb7f0ce84d95166276bded585bbd3e1933c6a349",
     "ws_v1_manifest.json": "8d64ebfa75d250ac81348c3b0b5c7259d71fe1aff227b0ade97f8378dbca5681",
-    "ws_v2_manifest.json": "f08f94f27e682b57a1d7d7333c6916a2aaf8b73cfe96fcb4909b52e3abf69421"
+    "ws_v2_manifest.json": "3a01b316b9f45a0ee8cf084afb0af8ef865ad8e56a6a77fe9a92ee4ca47a6430"
   },
   "mirrored_wire": {
     "catalog.json": "437698a50dbf8bd6123e34ce21369860eab6ed9bdf471d13b0ab340a0b932a64",
