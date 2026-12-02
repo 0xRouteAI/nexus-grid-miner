@@ -15,8 +15,12 @@
       "protocol_version",
       "features"
     ],
+    "task": [
+      "upload"
+    ],
     "result": [
-      "usage"
+      "usage",
+      "artifact"
     ]
   },
   "reserved_not_sent": [

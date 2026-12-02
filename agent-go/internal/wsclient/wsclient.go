@@ -273,8 +273,7 @@ func RunOnce(
 				}
 				defer func() { <-permits }()
 
-				result, latency, errMsg := eng.ExecuteRouteContext(connCtx,
-					m.Capability, m.Model, m.Version, m.Backend, m.Payload, m.DeadlineMS)
+				result, latency, errMsg := eng.ExecuteTaskContext(connCtx, m)
 
 				var reply protocol.ClientResult
 				if errMsg != "" {
@@ -282,6 +281,12 @@ func RunOnce(
 						"task_id", m.TaskID, "model", m.Model, "version", m.Version,
 						"capability", m.Capability, "err", errMsg)
 					reply = protocol.Failure(m.TaskID, latency, errMsg)
+				} else if artifact, ok := result.(protocol.Artifact); ok {
+					// Artifact tasks answer with upload metadata instead of an
+					// inline result payload; never send both.
+					slog.Debug("artifact task completed",
+						"task_id", m.TaskID, "mime", artifact.Mime, "bytes", artifact.Bytes)
+					reply = protocol.SuccessArtifact(m.TaskID, latency, artifact)
 				} else {
 					reply = protocol.Success(m.TaskID, latency, result)
 				}

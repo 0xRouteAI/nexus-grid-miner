@@ -166,10 +166,41 @@ agent 读取 `protocol_version`、`reputation`、`heartbeat_secs`，其他字段
 
 `index` 不越界、不重复；`relevance_score` 在 `[0, 1]`；不回传文档原文。
 
+**产物任务（tts / image）**
+
+```json
+// task（只有产物型后端带 upload）
+{"type": "task", "task_id": "0f4e2152-...", "capability": "tts",
+ "model": "kokoro", "version": "1.0.0", "backend": "kokoro",
+ "payload": {"text": "hello", "voice": "af_heart"}, "deadline_ms": 25000,
+ "upload": {"url": "https://artifacts.example.com/jobs/0f4e2152-....wav",
+            "headers": {"Content-Type": "audio/wav"}, "max_bytes": 52428800}}
+// image payload：{"prompt": "...", "width": 1024, "height": 1024, "steps": 30}
+// result
+{"type": "result", "task_id": "0f4e2152-...", "ok": true, "latency_ms": 812,
+ "artifact": {"mime": "audio/wav", "bytes": 123456, "sha256": "<hex>"}}
+```
+
+- 后端：TTS 用 **Kokoro-FastAPI**（`POST /v1/audio/speech`，OpenAI 兼容），生图用 **ComfyUI**（`POST /prompt` 提交 API 格式工作流）。
+- TTS 映射：`text`→`input`、`voice`→`voice`，固定 `response_format=wav`、`speed=1.0`；`model` 字段随目录条目走（取该路由的 `model_ref`），同一 agent 可按目录条目运行多个 TTS 模型；`voice` 为空时省略，由服务端默认音色决定。开启 `TTS_REQUIRE_MODEL_INFO_MATCH` 时，`GET /v1/models` 也按同一 `model_ref` 校验。
+- 生图映射：`prompt`→正向提示词、`width/height/steps`→`EmptyLatentImage`/`KSampler`；`ckpt_name` 取模型目录的 `model_ref`。换 checkpoint 只要改目录条目，agent 不改代码。
+- 服务端 payload 与框架无关：TTS 仍是 `{text, voice}`，生图仍是 `{prompt, width, height, steps}`；agent 负责映射到具体框架。
+- 没带 `upload` 的 task 行为与旧版本完全一致；产物型任务缺少 `upload` 直接按任务失败上报。
+- agent 用 PUT 上传产物，`Content-Type` 为 `audio/wav` 或 `image/png`，失败按任务失败上报；超过 `max_bytes` 不生成、不上传。
+- `artifact` 与 `result` 互斥；两者同时出现时以 `artifact` 为准。
+
+**生图取图流程（ComfyUI）**
+
+1. `POST /prompt` 提交固定 txt2img 工作流，`ckpt_name` 取模型目录的 `model_ref`，返回 `prompt_id`；
+2. 轮询 `GET /history/{prompt_id}`（750ms，受任务 deadline 约束），取 `SaveImage` 的 `images[0]`；
+3. `GET /view?filename=…&subfolder=…&type=output` 取 PNG 字节，算 sha256 后上传；
+4. history 报错、队列被清空、超时都会让任务失败；ctx 取消时调用 `POST /interrupt`。
+
 ### A.8 `result`
 
 ```json
 {"type": "result", "task_id": "0f4e2152-...", "ok": true, "latency_ms": 143, "result": {...}}
+{"type": "result", "task_id": "0f4e2152-...", "ok": true, "latency_ms": 812, "artifact": {"mime": "audio/wav", "bytes": 123456, "sha256": "<hex>"}}
 {"type": "result", "task_id": "0f4e2152-...", "ok": false, "latency_ms": 800, "error": "TEI /rerank returned HTTP 500"}
 ```
 

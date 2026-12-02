@@ -160,7 +160,7 @@ TEI_IMAGE=ghcr.io/huggingface/text-embeddings-inference:89-1.10
 | `SERVER_URL` | 网络域名，只填域名就行 |
 | `WALLET` | 新建的 EVM 钱包地址（`0x` 开头），积分记到这里 |
 | `MINER_PRIVATE_KEY` | 这个钱包的私钥，**只用于签名**，不发交易；绝不要提交或外传 |
-| `COMPOSE_PROFILES` | **这张卡跑哪个模型，只能填一个**：`bge-m3` 或 `bge-reranker-v2-m3` |
+| `COMPOSE_PROFILES` | **这张卡跑哪个模型，只能填一个**：`bge-m3`、`bge-reranker-v2-m3`、`tts` 或 `image` |
 | `TEI_IMAGE` | **必须和显卡匹配**，见下表 |
 
 | 显卡 | `TEI_IMAGE` |
@@ -224,13 +224,44 @@ SERVER_URL=nexus.example.com WALLET=0x... MINER_PRIVATE_KEY=... MODEL=bge-m3 \
 跑重排序模型时把 `MODEL` 换成 `bge-reranker-v2-m3`，`TEI_URL` 换成 `RERANK_URL`。
 Windows 见 [`RUN_WINDOWS.md`](RUN_WINDOWS.md)。
 
+### 产物模型：kokoro（语音）与 sdxl（生图）
+
+这两类模型返回的是文件（音频、图片），不是 JSON 结果：task 帧带一个 `upload` 目标，agent 生成后用 `PUT` 上传，回包里只带 `artifact`（`mime`/`bytes`/`sha256`）。
+
+第 2 步的 bootstrap 只用于下载 TEI 权重；kokoro 镜像自带模型，ComfyUI 的 checkpoint 按下面的命令手动放入，不需要跑 bootstrap。
+
+**语音：Kokoro-FastAPI**
+
+```dotenv
+COMPOSE_PROFILES=tts
+# 默认 ghcr.io/remsky/kokoro-fastapi-gpu:v0.10.0-cu126
+# RTX 50 系用 ...:v0.10.0-cu128（仅支持 GPU，无 CPU 路线）
+KOKORO_IMAGE=ghcr.io/remsky/kokoro-fastapi-gpu:v0.10.0-cu126
+```
+
+agent 调用 `POST /v1/audio/speech`（`input`=text、`voice`=voice、固定 `response_format=wav`、`speed=1.0`），探活 `GET /health`。Kokoro-FastAPI 没有 `/info` 等价物，所以模型身份检查默认关闭；需要时用 `TTS_REQUIRE_MODEL_INFO_MATCH=true`，它只校验 `GET /v1/models` 是否列出该模型的目录 `model_ref`（不是权重哈希）。`POST /v1/audio/speech` 的 `model` 字段同样取自目录 `model_ref`，因此同一 agent 可以按目录条目运行多个 TTS 模型。
+
+**生图：ComfyUI**
+
+`image` profile 使用 [`deploy/comfyui/Dockerfile`](deploy/comfyui/Dockerfile) 从**固定 commit** 构建，启动参数 `--listen 0.0.0.0 --port 7860`。镜像不包含权重：
+
+```bash
+docker compose --profile image up -d image
+docker compose cp ./sd_xl_base_1.0.safetensors image:/app/models/checkpoints/
+docker compose restart image
+```
+
+agent 提交固定 txt2img 工作流到 `POST /prompt`，轮询 `/history/{prompt_id}`，再 `/view` 取 PNG 上传；探活 `/system_stats`，注册前用 `/object_info/CheckpointLoaderSimple` 确认 `ckpt_name` 列表里有目录里的 `model_ref`。细节见 [`deploy/comfyui/README.md`](deploy/comfyui/README.md)。
+
+**换模型**：把新 checkpoint 放进 `checkpoints/`，在平台模型目录把该版本的 `model_ref` 改成 checkpoint 文件名即可，agent 不改代码。SDXL 系列和单文件整合包形式的 Flux 类模型共用这张工作流图；如果模型必须分离加载 UNet/text encoder/VAE，则需要升级 agent 的工作流模板。
+
 ---
 
 ## 节点会自动处理的事
 
 - **断线**：自动重连，1 秒起步，最长间隔 30 秒。
 - **模型更新**：定期读取网络的模型目录。网络发布新版本后，节点自动按新版本重新注册，不需要重启。
-- **推理服务挂了**：每 30 秒检查一次。TEI 挂了就暂停接单，恢复后自动重新上线。
+- **推理服务挂了**：每 30 秒检查一次。TEI / Kokoro / ComfyUI 挂了就暂停接单，恢复后自动重新上线。
 - **被网络拒绝**：比如版本已下线，节点会刷新目录后重试，不会反复崩溃。
 - **随时关机**：`docker compose down` 或直接关机都行。手上没做完的任务会被网络转给别的节点。
 

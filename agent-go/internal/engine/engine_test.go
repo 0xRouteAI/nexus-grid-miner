@@ -137,7 +137,8 @@ func TestRerankRealCallsTEIAndConvertsScores(t *testing.T) {
 
 	e := testRerankEngine(srv.URL)
 	payload := rerankPayload(t, "capital of France", []string{"Berlin is in Germany.", "Paris is the capital of France."})
-	result, err := e.executeInner(context.Background(), protocol.CapRerank, protocol.ModelRerank, "", "", payload)
+	result, err := e.executeInner(context.Background(), Task{
+		Capability: protocol.CapRerank, Model: protocol.ModelRerank, Payload: payload})
 	if err != nil {
 		t.Fatalf("executeInner: %v", err)
 	}
@@ -163,8 +164,9 @@ func TestRerankRealAcceptsWrapperAndRelevanceScore(t *testing.T) {
 	defer srv.Close()
 
 	e := testRerankEngine(srv.URL)
-	result, err := e.executeInner(context.Background(), protocol.CapRerank, protocol.ModelRerank, "", "",
-		rerankPayload(t, "q", []string{"a"}))
+	result, err := e.executeInner(context.Background(), Task{
+		Capability: protocol.CapRerank, Model: protocol.ModelRerank,
+		Payload: rerankPayload(t, "q", []string{"a"})})
 	if err != nil {
 		t.Fatalf("executeInner: %v", err)
 	}
@@ -189,8 +191,9 @@ func TestRerankRealRejectsBrokenBackendOutput(t *testing.T) {
 			_, _ = w.Write([]byte(body))
 		}))
 		e := testRerankEngine(srv.URL)
-		_, err := e.executeInner(context.Background(), protocol.CapRerank, protocol.ModelRerank, "", "",
-			rerankPayload(t, "q", []string{"a"}))
+		_, err := e.executeInner(context.Background(), Task{
+			Capability: protocol.CapRerank, Model: protocol.ModelRerank,
+			Payload: rerankPayload(t, "q", []string{"a"})})
 		srv.Close()
 		if err == nil {
 			t.Fatalf("body %s: expected an error", body)
@@ -206,8 +209,9 @@ func TestRerankRealRejectsHTTPError(t *testing.T) {
 	defer srv.Close()
 
 	e := testRerankEngine(srv.URL)
-	_, err := e.executeInner(context.Background(), protocol.CapRerank, protocol.ModelRerank, "", "",
-		rerankPayload(t, "q", []string{"a"}))
+	_, err := e.executeInner(context.Background(), Task{
+		Capability: protocol.CapRerank, Model: protocol.ModelRerank,
+		Payload: rerankPayload(t, "q", []string{"a"})})
 	if err == nil {
 		t.Fatal("expected an error for HTTP 500")
 	}

@@ -1,5 +1,5 @@
 {
-  "contract_version": "1.0.0",
+  "contract_version": "1.1.0",
   "source": "NEXUS-GRID/api/ws/v1/frames.schema.json and NEXUS-GRID/api/ws/v2/frames.schema.json",
   "frames": {
     "register": {
@@ -52,7 +52,7 @@
         "deadline_ms"
       ],
       "ignored_v1": [],
-      "consumed_v2_added": [],
+      "consumed_v2_added": ["upload"],
       "ignored_v2_added": []
     },
     "result": {
@@ -60,7 +60,7 @@
       "go_type": "ClientResult",
       "consumed_v1": ["type", "task_id", "ok", "latency_ms", "result", "error"],
       "ignored_v1": [],
-      "consumed_v2_added": [],
+      "consumed_v2_added": ["artifact"],
       "ignored_v2_added": ["usage"]
     },
     "error": {

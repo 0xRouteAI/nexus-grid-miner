@@ -47,6 +47,7 @@
     },
     "result": {
       "added_properties": [
+        "artifact",
         "usage"
       ],
       "removed_properties": [],
@@ -55,7 +56,9 @@
       "type_changes": []
     },
     "task": {
-      "added_properties": [],
+      "added_properties": [
+        "upload"
+      ],
       "removed_properties": [],
       "required_added": [],
       "required_removed": [],
