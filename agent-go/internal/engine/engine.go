@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math/rand"
 	"net/http"
 	"net/url"
 	"sort"
@@ -28,6 +29,29 @@ const (
 
 	mimeAudioWAV = "audio/wav"
 	mimeImagePNG = "image/png"
+
+	// Kokoro-FastAPI is OpenAI-compatible: the agent always asks for WAV at
+	// speed 1.0 and the "kokoro" model id.
+	ttsRequestModel  = "kokoro"
+	ttsAudioFormat   = "wav"
+	ttsDefaultSpeed  = 1.0
+	ttsSpeechPath    = "/v1/audio/speech"
+	ttsModelListPath = "/v1/models"
+
+	// ComfyUI exposes the API-format prompt graph, history and view routes.
+	comfyPromptPath     = "/prompt"
+	comfyHistoryPath    = "/history/"
+	comfyViewPath       = "/view"
+	comfyQueuePath      = "/queue"
+	comfyInterruptPath  = "/interrupt"
+	comfyCheckpointNode = "/object_info/CheckpointLoaderSimple"
+
+	// imagePollInterval is how often the agent asks ComfyUI for the result.
+	imagePollInterval = 750 * time.Millisecond
+
+	// maxComfyJSONBytes bounds a ComfyUI JSON response (history can list every
+	// prompt the server ran this session).
+	maxComfyJSONBytes = 4 << 20
 
 	maxTTSTextRunes    = 8192
 	maxTTSVoiceRunes   = 128
@@ -94,10 +118,10 @@ func New(ctx context.Context, cfg *config.Config, adverts ...protocol.ModelAdver
 				"model", advert.Key(), "health", healthURL)
 			continue
 		}
-		// Health alone proves the port answers; /info proves it serves the
-		// model the catalog expects. Without this an operator could advertise
-		// bge-m3 while running a different checkpoint.
-		if cfg.RequireModelInfo {
+		// Health alone proves the port answers; a model identity check proves
+		// it serves the model the catalog expects. Without this an operator
+		// could advertise bge-m3 while running a different checkpoint.
+		if e.shouldVerifyModelInfo(advert.Capability) {
 			if err := e.verifyModelInfo(ctx, advert, endpoint); err != nil {
 				slog.Warn("model identity check failed",
 					"model", advert.Key(), "endpoint", endpoint, "err", err)
@@ -209,10 +233,18 @@ func (e *Engine) endpointFor(advert protocol.ModelAdvert) (string, string, bool)
 	return endpoint, health, true
 }
 
-// verifyModelInfo asks TEI `/info` which checkpoint the endpoint loaded and
-// compares it with the catalog's model_ref (or TEI_MODEL_ID / RERANK_MODEL_ID
-// when the catalog omits it).
+// verifyModelInfo checks the backend-specific identity endpoint against the
+// catalog's model_ref (or the TEI_*/IMAGE_MODEL_ID default when the catalog
+// omits it): TEI and image backends report their loaded checkpoint, while the
+// TTS check is the optional /v1/models family check.
 func (e *Engine) verifyModelInfo(ctx context.Context, advert protocol.ModelAdvert, endpoint string) error {
+	switch advert.Capability {
+	case protocol.CapTTS:
+		return e.verifyTTSModel(ctx, advert, endpoint)
+	case protocol.CapImage:
+		return e.verifyImageModel(ctx, advert, endpoint)
+	}
+
 	expected := strings.TrimSpace(advert.ModelRef)
 	if expected == "" {
 		expected = e.expectedModelRef(advert.Capability)
@@ -260,6 +292,143 @@ func (e *Engine) verifyModelInfo(ctx context.Context, advert protocol.ModelAdver
 		return fmt.Errorf("TEI serves %q, catalog expects %q", got, expected)
 	}
 	return nil
+}
+
+// shouldVerifyModelInfo decides whether a capability gets an identity check.
+// Kokoro-FastAPI has no /info equivalent, so its check is opt-in.
+func (e *Engine) shouldVerifyModelInfo(capability string) bool {
+	if !e.cfg.RequireModelInfo {
+		return false
+	}
+	if capability == protocol.CapTTS {
+		return e.cfg.RequireTTSModelInfo
+	}
+	return true
+}
+
+// verifyTTSModel is the best-effort Kokoro check: GET /v1/models lists the
+// OpenAI-compatible model ids ("kokoro", "tts-1", ...). It proves the service
+// speaks the configured model family, not the exact weight hash, which is why
+// it is opt-in (TTS_REQUIRE_MODEL_INFO_MATCH).
+func (e *Engine) verifyTTSModel(ctx context.Context, advert protocol.ModelAdvert, endpoint string) error {
+	// Kokoro's OpenAI model ids are not catalog refs, so the operator-held
+	// TTS_MODEL_ID wins; the catalog model_ref is only a fallback.
+	expected := strings.TrimSpace(e.cfg.TTSModelID)
+	if expected == "" {
+		expected = strings.TrimSpace(advert.ModelRef)
+	}
+	if expected == "" {
+		return nil
+	}
+
+	probeCtx, cancel := context.WithTimeout(ctx, time.Duration(e.cfg.ProbeTimeoutMS)*time.Millisecond)
+	defer cancel()
+	req, err := http.NewRequestWithContext(probeCtx, http.MethodGet,
+		strings.TrimRight(endpoint, "/")+"/v1/models", nil)
+	if err != nil {
+		return fmt.Errorf("build TTS /v1/models request: %w", err)
+	}
+	resp, err := e.client.Do(req)
+	if err != nil {
+		return fmt.Errorf("calling TTS /v1/models: %w", err)
+	}
+	defer resp.Body.Close()
+
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 256*1024))
+	if err != nil {
+		return fmt.Errorf("reading TTS /v1/models: %w", err)
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("TTS /v1/models returned HTTP %d: %s",
+			resp.StatusCode, protocol.Truncate(string(raw), 200))
+	}
+	var list struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &list); err != nil {
+		return fmt.Errorf("TTS /v1/models is not valid JSON: %w", err)
+	}
+	for _, model := range list.Data {
+		if strings.EqualFold(strings.TrimSpace(model.ID), expected) {
+			return nil
+		}
+	}
+	return fmt.Errorf("TTS /v1/models does not report %q", expected)
+}
+
+// verifyImageModel proves the miner is ready for the catalog checkpoint:
+// ComfyUI's /object_info/CheckpointLoaderSimple lists every checkpoint the
+// container can load, so the expected model_ref must be one of the choices.
+func (e *Engine) verifyImageModel(ctx context.Context, advert protocol.ModelAdvert, endpoint string) error {
+	expected := strings.TrimSpace(advert.ModelRef)
+	if expected == "" {
+		expected = e.cfg.ImageModelID
+	}
+	if expected == "" {
+		return nil
+	}
+
+	probeCtx, cancel := context.WithTimeout(ctx, time.Duration(e.cfg.ProbeTimeoutMS)*time.Millisecond)
+	defer cancel()
+	raw, err := e.getLimited(probeCtx,
+		strings.TrimRight(endpoint, "/")+comfyCheckpointNode, maxComfyJSONBytes)
+	if err != nil {
+		return fmt.Errorf("calling ComfyUI %s: %w", comfyCheckpointNode, err)
+	}
+
+	var info map[string]struct {
+		Input struct {
+			Required map[string]json.RawMessage `json:"required"`
+			Optional map[string]json.RawMessage `json:"optional"`
+		} `json:"input"`
+	}
+	if err := json.Unmarshal(raw, &info); err != nil {
+		return fmt.Errorf("ComfyUI %s is not valid JSON: %w", comfyCheckpointNode, err)
+	}
+	node, ok := info["CheckpointLoaderSimple"]
+	if !ok {
+		return fmt.Errorf("ComfyUI did not describe CheckpointLoaderSimple")
+	}
+	spec, ok := node.Input.Required["ckpt_name"]
+	if !ok {
+		spec, ok = node.Input.Optional["ckpt_name"]
+	}
+	if !ok {
+		return fmt.Errorf("ComfyUI CheckpointLoaderSimple has no ckpt_name input")
+	}
+	names, err := checkpointChoices(spec)
+	if err != nil {
+		return err
+	}
+	for _, name := range names {
+		if strings.EqualFold(strings.TrimSpace(name), expected) {
+			return nil
+		}
+	}
+	return fmt.Errorf("miner has no checkpoint %q (available: %s)",
+		expected, protocol.Truncate(strings.Join(names, ", "), 300))
+}
+
+// checkpointChoices reads the [[names...], {meta}] shape ComfyUI uses for a
+// combo input, tolerating an {"options":[...]} variant.
+func checkpointChoices(spec json.RawMessage) ([]string, error) {
+	var parts []json.RawMessage
+	if err := json.Unmarshal(spec, &parts); err != nil || len(parts) == 0 {
+		return nil, fmt.Errorf("ComfyUI ckpt_name has an unexpected shape")
+	}
+	var names []string
+	if err := json.Unmarshal(parts[0], &names); err == nil {
+		return names, nil
+	}
+	var options struct {
+		Options []string `json:"options"`
+	}
+	if err := json.Unmarshal(parts[0], &options); err == nil {
+		return options.Options, nil
+	}
+	return nil, fmt.Errorf("ComfyUI ckpt_name has an unexpected shape")
 }
 
 func (e *Engine) expectedModelRef(capability string) string {
@@ -381,6 +550,9 @@ func (e *Engine) executeInner(ctx context.Context, task Task) (any, error) {
 	endpoint := ""
 	capability := task.Capability
 	model := task.Model
+	// modelRef is the catalog's backend-side identity (TEI /info id, ComfyUI
+	// checkpoint); it is resolved from the matched route.
+	modelRef := ""
 
 	if strings.TrimSpace(task.Version) != "" {
 		// Exact route: never guess, never substitute another model.
@@ -400,6 +572,7 @@ func (e *Engine) executeInner(ctx context.Context, task Task) (any, error) {
 		capability = candidate.Advert.Capability
 		model = candidate.Advert.Slug
 		endpoint = candidate.Endpoint
+		modelRef = candidate.Advert.ModelRef
 	} else {
 		expected := canonicalModelForCapability(capability)
 		if expected == "" {
@@ -414,6 +587,7 @@ func (e *Engine) executeInner(ctx context.Context, task Task) (any, error) {
 		for _, candidate := range e.routes {
 			if candidate.Advert.Capability == capability {
 				endpoint = candidate.Endpoint
+				modelRef = candidate.Advert.ModelRef
 				break
 			}
 		}
@@ -444,7 +618,7 @@ func (e *Engine) executeInner(ctx context.Context, task Task) (any, error) {
 		if endpoint == "" {
 			endpoint = e.cfg.ImageURL
 		}
-		return e.imageAt(ctx, endpoint, task.Payload, task.Upload)
+		return e.imageAt(ctx, endpoint, modelRef, task.Payload, task.Upload)
 	default:
 		return nil, fmt.Errorf("unknown capability `%s`", capability)
 	}
@@ -633,8 +807,9 @@ func parseRerankResponse(raw []byte, documentCount int) ([]map[string]any, error
 // Artifact backends (TTS audio, generated images)
 // ---------------------------------------------------------------------------
 
-// ttsAt synthesises speech and uploads the audio bytes to the task's upload
-// target. The backend contract is `POST /tts {"text","voice"}` -> audio bytes.
+// ttsAt synthesises speech through Kokoro-FastAPI
+// (`POST /v1/audio/speech`) and uploads the WAV bytes to the task's upload
+// target. The server payload is framework-neutral: text, voice.
 func (e *Engine) ttsAt(ctx context.Context, endpoint string, payload json.RawMessage, upload *protocol.Upload) (any, error) {
 	var body struct {
 		Text  string `json:"text"`
@@ -657,18 +832,32 @@ func (e *Engine) ttsAt(ctx context.Context, endpoint string, payload json.RawMes
 	if err := validateUpload(upload); err != nil {
 		return nil, err
 	}
-	reqBody, _ := json.Marshal(map[string]string{"text": body.Text, "voice": voice})
-	audio, err := e.postProduct(ctx, endpoint, "/tts", reqBody, artifactMaxBytes(upload), "TTS")
+
+	request := map[string]any{
+		"model":           ttsRequestModel,
+		"input":           body.Text,
+		"response_format": ttsAudioFormat,
+		"speed":           ttsDefaultSpeed,
+	}
+	// An empty voice means "server default"; omitting it keeps Kokoro from
+	// rejecting the request as an unknown voice.
+	if voice != "" {
+		request["voice"] = voice
+	}
+	reqBody, _ := json.Marshal(request)
+
+	audio, err := e.postProduct(ctx, endpoint, ttsSpeechPath, reqBody, artifactMaxBytes(upload), "TTS")
 	if err != nil {
 		return nil, err
 	}
 	return e.uploadArtifact(ctx, upload, mimeAudioWAV, audio)
 }
 
-// imageAt generates one image and uploads the PNG bytes. The backend contract
-// is `POST /image {"prompt","width","height","steps"}` -> image bytes; out of
-// range geometry is clamped instead of failing a paid task.
-func (e *Engine) imageAt(ctx context.Context, endpoint string, payload json.RawMessage, upload *protocol.Upload) (any, error) {
+// imageAt generates one image through ComfyUI and uploads the PNG. The
+// server payload stays framework-neutral: the agent owns the API workflow and
+// injects prompt/geometry/steps plus the catalog checkpoint. Out of range
+// geometry is clamped instead of failing a paid task.
+func (e *Engine) imageAt(ctx context.Context, endpoint, modelRef string, payload json.RawMessage, upload *protocol.Upload) (any, error) {
 	var body struct {
 		Prompt string `json:"prompt"`
 		Width  int    `json:"width"`
@@ -688,17 +877,300 @@ func (e *Engine) imageAt(ctx context.Context, endpoint string, payload json.RawM
 	if err := validateUpload(upload); err != nil {
 		return nil, err
 	}
-	reqBody, _ := json.Marshal(map[string]any{
-		"prompt": body.Prompt,
-		"width":  clampDimension(body.Width),
-		"height": clampDimension(body.Height),
-		"steps":  clampSteps(body.Steps),
-	})
-	image, err := e.postProduct(ctx, endpoint, "/image", reqBody, artifactMaxBytes(upload), "image")
+
+	checkpoint := strings.TrimSpace(modelRef)
+	if checkpoint == "" {
+		checkpoint = e.cfg.ImageModelID
+	}
+	if checkpoint == "" {
+		checkpoint = "sd_xl_base_1.0.safetensors"
+	}
+
+	request := map[string]any{
+		"prompt": comfyWorkflow(
+			checkpoint,
+			body.Prompt,
+			clampDimension(body.Width),
+			clampDimension(body.Height),
+			clampSteps(body.Steps),
+		),
+		"client_id": e.comfyClientID(),
+	}
+	reqBody, _ := json.Marshal(request)
+
+	raw, err := e.postProduct(ctx, endpoint, comfyPromptPath, reqBody, 256<<10, "ComfyUI")
 	if err != nil {
 		return nil, err
 	}
-	return e.uploadArtifact(ctx, upload, mimeImagePNG, image)
+	var submitted struct {
+		PromptID   string                     `json:"prompt_id"`
+		NodeErrors map[string]json.RawMessage `json:"node_errors"`
+	}
+	if err := json.Unmarshal(raw, &submitted); err != nil {
+		return nil, fmt.Errorf("ComfyUI /prompt is not valid JSON: %w", err)
+	}
+	if len(submitted.NodeErrors) > 0 {
+		return nil, fmt.Errorf("ComfyUI rejected the workflow: %s",
+			protocol.Truncate(string(raw), 500))
+	}
+	if submitted.PromptID == "" {
+		return nil, fmt.Errorf("ComfyUI /prompt returned no prompt_id: %s",
+			protocol.Truncate(string(raw), 300))
+	}
+
+	image, err := e.waitForImage(ctx, endpoint, submitted.PromptID)
+	if err != nil {
+		return nil, err
+	}
+	product, err := e.downloadComfyImage(ctx, endpoint, image, artifactMaxBytes(upload))
+	if err != nil {
+		return nil, err
+	}
+	return e.uploadArtifact(ctx, upload, mimeImagePNG, product)
+}
+
+// comfyImage is one entry of a SaveImage output.
+type comfyImage struct {
+	Filename  string `json:"filename"`
+	Subfolder string `json:"subfolder"`
+	Type      string `json:"type"`
+}
+
+// comfyWorkflow is the fixed txt2img API graph. Only the checkpoint, prompt,
+// geometry and steps vary; swapping SDXL for a Flux-class checkpoint is a
+// catalog change, not an agent change.
+func comfyWorkflow(checkpoint, prompt string, width, height, steps int) map[string]any {
+	return map[string]any{
+		"1": map[string]any{
+			"class_type": "CheckpointLoaderSimple",
+			"inputs":     map[string]any{"ckpt_name": checkpoint},
+		},
+		"2": map[string]any{
+			"class_type": "CLIPTextEncode",
+			"inputs":     map[string]any{"text": prompt, "clip": []any{"1", 1}},
+		},
+		"3": map[string]any{
+			"class_type": "CLIPTextEncode",
+			"inputs":     map[string]any{"text": "", "clip": []any{"1", 1}},
+		},
+		"4": map[string]any{
+			"class_type": "EmptyLatentImage",
+			"inputs":     map[string]any{"width": width, "height": height, "batch_size": 1},
+		},
+		"5": map[string]any{
+			"class_type": "KSampler",
+			"inputs": map[string]any{
+				"seed":         rand.Int63n(1 << 50),
+				"steps":        steps,
+				"cfg":          7.0,
+				"sampler_name": "euler",
+				"scheduler":    "normal",
+				"denoise":      1.0,
+				"model":        []any{"1", 0},
+				"positive":     []any{"2", 0},
+				"negative":     []any{"3", 0},
+				"latent_image": []any{"4", 0},
+			},
+		},
+		"6": map[string]any{
+			"class_type": "VAEDecode",
+			"inputs":     map[string]any{"samples": []any{"5", 0}, "vae": []any{"1", 2}},
+		},
+		"7": map[string]any{
+			"class_type": "SaveImage",
+			"inputs":     map[string]any{"filename_prefix": "nexus", "images": []any{"6", 0}},
+		},
+	}
+}
+
+func (e *Engine) comfyClientID() string {
+	if id := strings.TrimSpace(e.cfg.NodeID); id != "" {
+		return id
+	}
+	return "nexus-grid-miner"
+}
+
+// waitForImage polls /history until the prompt has an image, fails when ComfyUI
+// reports an error or drops the prompt from the queue, and interrupts the
+// backend when the task context goes away.
+func (e *Engine) waitForImage(ctx context.Context, endpoint, promptID string) (comfyImage, error) {
+	// A cancelled or timed-out task must not leave ComfyUI burning GPU time.
+	defer func() {
+		if ctx.Err() != nil {
+			e.interruptComfy(endpoint, promptID)
+		}
+	}()
+
+	ticker := time.NewTicker(imagePollInterval)
+	defer ticker.Stop()
+
+	seenQueued := false
+	for {
+		image, found, err := e.comfyHistory(ctx, endpoint, promptID)
+		if err != nil {
+			return comfyImage{}, err
+		}
+		if found {
+			return image, nil
+		}
+
+		queued, err := e.comfyQueued(ctx, endpoint, promptID)
+		if err != nil {
+			return comfyImage{}, err
+		}
+		switch {
+		case queued:
+			seenQueued = true
+		case seenQueued:
+			return comfyImage{}, fmt.Errorf("ComfyUI dropped prompt %s without an image", promptID)
+		}
+
+		select {
+		case <-ctx.Done():
+			return comfyImage{}, ctx.Err()
+		case <-ticker.C:
+		}
+	}
+}
+
+// comfyHistory returns the finished image for promptID. found is false while
+// the prompt is still running.
+func (e *Engine) comfyHistory(ctx context.Context, endpoint, promptID string) (comfyImage, bool, error) {
+	raw, err := e.getLimited(ctx,
+		strings.TrimRight(endpoint, "/")+comfyHistoryPath+url.PathEscape(promptID),
+		maxComfyJSONBytes)
+	if err != nil {
+		return comfyImage{}, false, fmt.Errorf("calling ComfyUI history: %w", err)
+	}
+
+	var envelope map[string]struct {
+		Status struct {
+			StatusStr string          `json:"status_str"`
+			Completed bool            `json:"completed"`
+			Messages  json.RawMessage `json:"messages"`
+		} `json:"status"`
+		Outputs map[string]struct {
+			Images []comfyImage `json:"images"`
+		} `json:"outputs"`
+	}
+	if err := json.Unmarshal(raw, &envelope); err != nil {
+		return comfyImage{}, false, fmt.Errorf("ComfyUI history is not valid JSON: %w", err)
+	}
+	entry, ok := envelope[promptID]
+	if !ok {
+		return comfyImage{}, false, nil
+	}
+	if entry.Status.StatusStr == "error" {
+		return comfyImage{}, false, fmt.Errorf("ComfyUI prompt failed: %s",
+			protocol.Truncate(string(entry.Status.Messages), 500))
+	}
+	for _, output := range entry.Outputs {
+		for _, image := range output.Images {
+			if strings.TrimSpace(image.Filename) == "" {
+				continue
+			}
+			if image.Type == "" {
+				image.Type = "output"
+			}
+			return image, true, nil
+		}
+	}
+	if entry.Status.Completed {
+		return comfyImage{}, false, fmt.Errorf("ComfyUI prompt finished without an image")
+	}
+	return comfyImage{}, false, nil
+}
+
+// comfyQueued reports whether the prompt is still running or pending. A prompt
+// that was queued and then vanished without history means the queue was
+// cleared (server restart or manual delete).
+func (e *Engine) comfyQueued(ctx context.Context, endpoint, promptID string) (bool, error) {
+	raw, err := e.getLimited(ctx, strings.TrimRight(endpoint, "/")+comfyQueuePath, maxComfyJSONBytes)
+	if err != nil {
+		return false, fmt.Errorf("calling ComfyUI /queue: %w", err)
+	}
+	var queue struct {
+		Running [][]any `json:"queue_running"`
+		Pending [][]any `json:"queue_pending"`
+	}
+	if err := json.Unmarshal(raw, &queue); err != nil {
+		return false, fmt.Errorf("ComfyUI /queue is not valid JSON: %w", err)
+	}
+	for _, item := range append(queue.Running, queue.Pending...) {
+		// Each entry is [number, prompt_id, prompt, extra_data, outputs].
+		if len(item) > 1 {
+			if id, ok := item[1].(string); ok && id == promptID {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
+}
+
+// downloadComfyImage fetches the PNG bytes through /view and applies the task's
+// artifact cap.
+func (e *Engine) downloadComfyImage(ctx context.Context, endpoint string, image comfyImage, limit int64) ([]byte, error) {
+	query := url.Values{}
+	query.Set("filename", image.Filename)
+	query.Set("subfolder", image.Subfolder)
+	query.Set("type", image.Type)
+
+	raw, err := e.getLimited(ctx,
+		strings.TrimRight(endpoint, "/")+comfyViewPath+"?"+query.Encode(), limit)
+	if err != nil {
+		return nil, fmt.Errorf("downloading ComfyUI image: %w", err)
+	}
+	if len(raw) == 0 {
+		return nil, fmt.Errorf("ComfyUI returned an empty image")
+	}
+	return raw, nil
+}
+
+// interruptComfy cancels the running prompt. It runs detached from the task
+// context, which is already cancelled at that point.
+func (e *Engine) interruptComfy(endpoint, promptID string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+
+	body, _ := json.Marshal(map[string]string{"prompt_id": promptID})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+		strings.TrimRight(endpoint, "/")+comfyInterruptPath, bytes.NewReader(body))
+	if err != nil {
+		return
+	}
+	req.Header.Set("content-type", "application/json")
+	resp, err := e.client.Do(req)
+	if err != nil {
+		slog.Debug("ComfyUI interrupt failed", "endpoint", endpoint, "err", err)
+		return
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 8*1024))
+}
+
+// getLimited performs a GET and reads at most limit bytes.
+func (e *Engine) getLimited(ctx context.Context, rawURL string, limit int64) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := e.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("HTTP %d: %s", resp.StatusCode, protocol.Truncate(string(raw), 200))
+	}
+	if int64(len(raw)) > limit {
+		return nil, fmt.Errorf("response exceeds the %d byte limit", limit)
+	}
+	return raw, nil
 }
 
 // postProduct calls a generating backend and reads at most limit bytes. A
