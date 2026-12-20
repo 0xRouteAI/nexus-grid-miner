@@ -507,7 +507,7 @@ func TestNewVerifiesArtifactBackendIdentity(t *testing.T) {
 		t.Fatalf("adverts = %+v; the miner without the catalog checkpoint must be dropped", adverts)
 	}
 
-	// With nothing healthy New is a hard error, like the TEI path.
+	// With nothing healthy New is a hard error.
 	if _, err := New(context.Background(), cfg, protocol.ModelAdvert{
 		Slug: protocol.ModelImage, Version: "1.0.0",
 		Capability: protocol.CapImage, Backend: "comfyui",

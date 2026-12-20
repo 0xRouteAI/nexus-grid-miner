@@ -81,7 +81,7 @@ type ModelAdvert struct {
 	Version    string `json:"version"`
 	Capability string `json:"capability,omitempty"`
 	Backend    string `json:"backend,omitempty"`
-	// ModelRef is the backend's own model id (for TEI, what /info reports).
+	// ModelRef is the backend's own model id (for image backends, the checkpoint).
 	// It is used for the local identity check and ignored by older servers.
 	ModelRef string `json:"model_ref,omitempty"`
 }

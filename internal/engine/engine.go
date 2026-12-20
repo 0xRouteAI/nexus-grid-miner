@@ -120,7 +120,7 @@ func New(ctx context.Context, cfg *config.Config, adverts ...protocol.ModelAdver
 		}
 		// Health alone proves the port answers; a model identity check proves
 		// it serves the model the catalog expects. Without this an operator
-		// could advertise bge-m3 while running a different checkpoint.
+		// could advertise one checkpoint while running a different one.
 		if e.shouldVerifyModelInfo(advert.Capability) {
 			if err := e.verifyModelInfo(ctx, advert, endpoint); err != nil {
 				slog.Warn("model identity check failed",
