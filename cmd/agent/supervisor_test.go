@@ -11,10 +11,10 @@ import (
 
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/config"
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/gpu"
-	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/teitest"
+	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/localaitest"
 )
 
-// TestSupervisorPicksUpCatalogVersionChange: the operator bumps bge-m3 from
+// TestSupervisorPicksUpCatalogVersionChange: the operator bumps qwen3-8b from
 // 1.0.0 to 1.0.1 (and retires 1.0.0). A running agent must notice on its next
 // catalog refresh and ask to re-register, without a process restart.
 func TestSupervisorPicksUpCatalogVersionChange(t *testing.T) {
@@ -22,21 +22,20 @@ func TestSupervisorPicksUpCatalogVersionChange(t *testing.T) {
 	version.Store("1.0.0")
 	catalog := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprintf(w, `{"revision":1,"models":[{"model":{"slug":"bge-m3","capability":"embedding"},
-			"version":{"version":%q,"backend":"tei-embed","min_vram_mb":1024,"recommended_vram_mb":2048}}]}`,
+		fmt.Fprintf(w, `{"revision":1,"models":[{"model":{"slug":"qwen3-8b","capability":"chat"},
+			"version":{"version":%q,"backend":"localai","min_vram_mb":1024,"recommended_vram_mb":2048}}]}`,
 			version.Load().(string))
 	}))
 	defer catalog.Close()
-	tei := teitest.New(teitest.Options{})
-	defer tei.Close()
+	localai := localaitest.New(localaitest.Options{})
+	defer localai.Close()
 
 	cfg := &config.Config{
 		CatalogURL:           catalog.URL + "/api/catalog",
 		CatalogRefreshSecs:   1,
-		TEIURL:               tei.URL,
-		TEIHealthURL:         tei.URL + "/health",
+		LocalAPIBase:         localai.URL,
 		ProbeTimeoutMS:       2_000,
-		Enabled:              []string{"bge-m3"},
+		Enabled:              []string{"qwen3-8b"},
 		InferenceTimeoutSecs: 30,
 	}
 	sup := &supervisor{cfg: cfg, info: gpu.Info{Model: "Test", VRAMMB: 8192}}
@@ -63,6 +62,6 @@ func TestSupervisorPicksUpCatalogVersionChange(t *testing.T) {
 	}
 	<-done
 	if got := sup.engine.ModelAdverts(); len(got) != 1 || got[0].Version != "1.0.1" {
-		t.Fatalf("adverts after refresh = %+v, want bge-m3@1.0.1", got)
+		t.Fatalf("adverts after refresh = %+v, want qwen3-8b@1.0.1", got)
 	}
 }

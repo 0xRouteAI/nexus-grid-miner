@@ -9,10 +9,11 @@
 #      docker compose up -d --build
 #
 # .env chooses the model with COMPOSE_PROFILES:
-#   bge-m3 / bge-reranker-v2-m3  TEI (embeddings / rerank)
+#   chat                         LocalAI (all chat models; set MODEL_NAME to
+#                                the catalog slug, e.g. qwen3-8b)
 #   tts                          Kokoro-FastAPI (speech)
 #   image                        ComfyUI (text to image)
-# only that model's inference container starts. TEI_IMAGE must match the GPU.
+# only that backend's inference container starts.
 # Only the agent can reach the internet; the inference container sits on an
 # internal-only network and no port is published.
 services:
@@ -27,18 +28,13 @@ services:
     environment:
       # The profile that starts the inference container is also the model the
       # agent serves, so the two can never disagree.
-      MODEL: "${COMPOSE_PROFILES:?Set COMPOSE_PROFILES in .env to bge-m3, bge-reranker-v2-m3, tts or image}"
-      TEI_URL: "http://embeddings:80"
-      RERANK_URL: "http://reranker:80"
+      MODEL: "${MODEL_NAME:-${COMPOSE_PROFILES:?Set COMPOSE_PROFILES in .env to chat, tts or image (chat also needs MODEL_NAME)}}"
       TTS_URL: "http://tts:8880"
       IMAGE_URL: "http://image:7860"
       # nvidia-smi inside the agent needs the driver's utility capability.
       NVIDIA_DRIVER_CAPABILITIES: "utility"
     depends_on:
-      embeddings:
-        condition: service_started
-        required: false
-      reranker:
+      localai:
         condition: service_started
         required: false
       tts:
@@ -62,37 +58,16 @@ services:
               device_ids: ["${GPU_DEVICE:-0}"]
               capabilities: [gpu]
 
-  embeddings:
-    profiles: ["bge-m3"]
-    # The TEI build must match the GPU generation; pin the tag (better: the digest).
-    image: "${TEI_IMAGE:?Set TEI_IMAGE in .env for your GPU (see README)}"
-    restart: unless-stopped
-    command: ["--model-id", "BAAI/bge-m3", "--port", "80"]
-    environment:
-      HUGGINGFACE_HUB_CACHE: "/data/huggingface"
-      HF_HUB_OFFLINE: "${HF_HUB_OFFLINE:-1}"
-    volumes:
-      - model-cache:/data
-    networks:
-      - inference
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              device_ids: ["${GPU_DEVICE:-0}"]
-              capabilities: [gpu]
 
-  reranker:
-    profiles: ["bge-reranker-v2-m3"]
-    image: "${TEI_IMAGE:?Set TEI_IMAGE in .env for your GPU (see README)}"
+  localai:
+    profiles: ["chat"]
+    # LocalAI serves every chat model this node offers (OpenAI-compatible
+    # /v1/chat/completions on 8080). Pin the tag (better: the digest) and
+    # match the CUDA build to the GPU/driver.
+    image: "${LOCALAI_IMAGE:-localai/localai:latest-gpu-nvidia-cuda-12}"
     restart: unless-stopped
-    command: ["--model-id", "BAAI/bge-reranker-v2-m3", "--port", "80"]
-    environment:
-      HUGGINGFACE_HUB_CACHE: "/data/huggingface"
-      HF_HUB_OFFLINE: "${HF_HUB_OFFLINE:-1}"
     volumes:
-      - model-cache:/data
+      - model-cache:/models
     networks:
       - inference
     deploy:

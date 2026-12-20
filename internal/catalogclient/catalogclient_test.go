@@ -71,11 +71,14 @@ func TestAdvertsForFilters(t *testing.T) {
 }
 
 func TestDefaultAdverts(t *testing.T) {
-	adverts := DefaultAdverts([]string{"bge-m3", "bge-reranker-v2-m3"})
+	adverts := DefaultAdverts([]string{"qwen3-8b", "kokoro"})
 	if len(adverts) != 2 {
 		t.Fatalf("adverts = %+v", adverts)
 	}
-	if adverts[0].Key() != "bge-m3@1.0.0" || adverts[1].Key() != "bge-reranker-v2-m3@1.0.0" {
+	if adverts[0].Key() != "qwen3-8b@1.0.0" || adverts[0].Capability != "chat" || adverts[0].Backend != "localai" {
+		t.Fatalf("chat advert = %+v", adverts[0])
+	}
+	if adverts[1].Key() != "kokoro@1.0.0" {
 		t.Fatalf("adverts = %+v", adverts)
 	}
 	for _, advert := range adverts {

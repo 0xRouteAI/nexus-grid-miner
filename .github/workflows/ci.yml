@@ -27,11 +27,9 @@ jobs:
   docker:
     name: Docker image and compose
     runs-on: ubuntu-latest
-    env:
-      TEI_IMAGE: ghcr.io/huggingface/text-embeddings-inference:89-1.10
     steps:
       - uses: actions/checkout@v4
       - run: cp .env.example .env
       - name: Compose gate
         run: sh .github/scripts/check-compose.sh
-      - run: COMPOSE_PROFILES=bge-m3 docker compose build agent
+      - run: COMPOSE_PROFILES=chat MODEL_NAME=qwen3-8b docker compose build agent

@@ -143,18 +143,6 @@ func DefaultAdverts(enabled []string) []protocol.ModelAdvert {
 	var out []protocol.ModelAdvert
 	for _, slug := range enabled {
 		switch strings.ToLower(strings.TrimSpace(slug)) {
-		case protocol.ModelEmbedding:
-			out = append(out, protocol.ModelAdvert{
-				Slug: protocol.ModelEmbedding, Version: "1.0.0",
-				Capability: protocol.CapEmbedding, Backend: "tei-embed",
-				ModelRef: "BAAI/bge-m3",
-			})
-		case protocol.ModelRerank:
-			out = append(out, protocol.ModelAdvert{
-				Slug: protocol.ModelRerank, Version: "1.0.0",
-				Capability: protocol.CapRerank, Backend: "tei-rerank",
-				ModelRef: "BAAI/bge-reranker-v2-m3",
-			})
 		case protocol.ModelTTS:
 			out = append(out, protocol.ModelAdvert{
 				Slug: protocol.ModelTTS, Version: "1.0.0",
@@ -166,6 +154,14 @@ func DefaultAdverts(enabled []string) []protocol.ModelAdvert {
 				Slug: protocol.ModelImage, Version: "1.0.0",
 				Capability: protocol.CapImage, Backend: "comfyui",
 				ModelRef: "sd_xl_base_1.0.safetensors",
+			})
+		default:
+			// Any other slug is a free chat model served via LOCAL_API_BASE.
+			slug := strings.ToLower(strings.TrimSpace(slug))
+			out = append(out, protocol.ModelAdvert{
+				Slug: slug, Version: "1.0.0",
+				Capability: protocol.CapChat, Backend: "localai",
+				ModelRef: slug,
 			})
 		}
 	}

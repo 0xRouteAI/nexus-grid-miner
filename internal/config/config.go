@@ -47,20 +47,14 @@ type Config struct {
 	EngineName   string
 	MaxContext   int
 	// ModelEndpoints maps a model slug to its backend base URL, overriding the
-	// shared TEI_URL/RERANK_URL/TTS_URL/IMAGE_URL. Format: `bge-m3=http://tei:80`.
+	// shared LOCAL_API_BASE/TTS_URL/IMAGE_URL. Format: `kokoro=http://tts:8880`.
 	ModelEndpoints map[string]string
 
-	TEIURL          string
-	TEIHealthURL    string
-	TEIModelID      string
-	RerankURL       string
-	RerankHealthURL string
-	RerankModelID   string
-	TTSURL          string
-	TTSHealthURL    string
-	ImageURL        string
-	ImageHealthURL  string
-	ImageModelID    string
+	TTSURL         string
+	TTSHealthURL   string
+	ImageURL       string
+	ImageHealthURL string
+	ImageModelID   string
 	// RequireTTSModelInfo enables the best-effort Kokoro model check
 	// (GET /v1/models). Kokoro-FastAPI has no /info equivalent, so this is
 	// off by default; the image checkpoint check stays on with RequireModelInfo.
@@ -86,7 +80,7 @@ func FromEnv() (*Config, error) {
 		enabled = nil
 	case rawModel == "":
 		return nil, fmt.Errorf("MODEL is required: the one model this GPU serves " +
-			"(bge-m3, bge-reranker-v2-m3, kokoro or sdxl)")
+			"(a chat model via LOCAL_API_BASE, kokoro or sdxl)")
 	case strings.EqualFold(rawModel, "auto") || rawModel == "*":
 		if localAPIBase == "" {
 			return nil, fmt.Errorf("MODEL=AUTO requires LOCAL_API_BASE (chat/free-model mode)")
@@ -140,8 +134,6 @@ func FromEnv() (*Config, error) {
 		headroom = 512
 	}
 
-	teiURL := trimURL(envString("TEI_URL", "http://embeddings:80"))
-	rerankURL := trimURL(envString("RERANK_URL", "http://reranker:80"))
 	ttsURL := trimURL(envString("TTS_URL", "http://tts:8880"))
 	imageURL := trimURL(envString("IMAGE_URL", "http://image:7860"))
 
@@ -172,17 +164,11 @@ func FromEnv() (*Config, error) {
 		InferenceTimeoutSecs: clampInt(envInt("INFERENCE_TIMEOUT_SECS", 150), 10, 1_800),
 		ProbeTimeoutMS:       clampInt(envInt("PROBE_TIMEOUT_MS", 3_000), 300, 30_000),
 
-		TEIURL:          teiURL,
-		TEIHealthURL:    envString("TEI_HEALTH_URL", teiURL+"/health"),
-		TEIModelID:      envString("TEI_MODEL_ID", "BAAI/bge-m3"),
-		RerankURL:       rerankURL,
-		RerankHealthURL: envString("RERANK_HEALTH_URL", rerankURL+"/health"),
-		RerankModelID:   envString("RERANK_MODEL_ID", "BAAI/bge-reranker-v2-m3"),
-		TTSURL:          ttsURL,
-		TTSHealthURL:    envString("TTS_HEALTH_URL", ttsURL+"/health"),
-		ImageURL:        imageURL,
-		ImageHealthURL:  envString("IMAGE_HEALTH_URL", imageURL+"/system_stats"),
-		ImageModelID:    envString("IMAGE_MODEL_ID", "sd_xl_base_1.0.safetensors"),
+		TTSURL:         ttsURL,
+		TTSHealthURL:   envString("TTS_HEALTH_URL", ttsURL+"/health"),
+		ImageURL:       imageURL,
+		ImageHealthURL: envString("IMAGE_HEALTH_URL", imageURL+"/system_stats"),
+		ImageModelID:   envString("IMAGE_MODEL_ID", "sd_xl_base_1.0.safetensors"),
 
 		RequireTTSModelInfo: envBool("TTS_REQUIRE_MODEL_INFO_MATCH", false),
 	}
@@ -203,12 +189,6 @@ func (c *Config) EnabledModel(model string) bool {
 	}
 	return false
 }
-
-// TEIEmbedURL is the TEI embedding endpoint.
-func (c *Config) TEIEmbedURL() string { return c.TEIURL + "/embed" }
-
-// TEIRerankURL is the TEI cross-encoder endpoint.
-func (c *Config) TEIRerankURL() string { return c.RerankURL + "/rerank" }
 
 // TTSGenerateURL is the Kokoro-FastAPI speech endpoint.
 func (c *Config) TTSGenerateURL() string { return c.TTSURL + "/v1/audio/speech" }
@@ -289,17 +269,13 @@ func parseModels(raw string) ([]string, error) {
 		}
 		var canonical string
 		switch normalized {
-		case "bge", "bge-m3", "embedding", "embeddings":
-			canonical = "bge-m3"
-		case "bge-reranker-v2-m3", "bge-reranker", "reranker", "rerank", "cross-encoder":
-			canonical = "bge-reranker-v2-m3"
 		case "kokoro", "tts", "speech":
 			canonical = "kokoro"
 		case "sdxl", "stable-diffusion", "comfyui", "image", "images":
 			canonical = "sdxl"
 		default:
 			return nil, fmt.Errorf("unknown MODEL %q "+
-				"(use bge-m3, bge-reranker-v2-m3, kokoro or sdxl)", normalized)
+				"(use kokoro or sdxl; chat models run via LOCAL_API_BASE)", normalized)
 		}
 		if !seen[canonical] {
 			seen[canonical] = true

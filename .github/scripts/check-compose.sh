@@ -34,8 +34,9 @@ while [ $# -gt 0 ]; do
 	esac
 done
 
-# Default only so the gate is runnable locally; CI passes its pinned image.
-tei=${TEI_IMAGE:-ghcr.io/huggingface/text-embeddings-inference:89-1.10}
+# The chat profile's model slug (LocalAI serves it); tts/image use the
+# profile name itself as MODEL.
+chat_model=${MODEL_NAME:-qwen3-8b}
 
 require_tools() {
 	command -v docker >/dev/null 2>&1 || {
@@ -159,23 +160,25 @@ mkdir -p "$compose_dir"
 cp "$root/docker-compose.yml" "$root/docker-compose.bootstrap.yml" "$compose_dir/"
 cp "$root/.env.example" "$compose_dir/.env"
 compose() {
-	(cd "$compose_dir" && COMPOSE_PROFILES=$model TEI_IMAGE=$tei docker compose "$@")
+	(cd "$compose_dir" && COMPOSE_PROFILES=$model MODEL_NAME=$want_model docker compose "$@")
 }
 compose_bootstrap() {
-	(cd "$compose_dir" && COMPOSE_PROFILES=$model TEI_IMAGE=$tei \
+	(cd "$compose_dir" && COMPOSE_PROFILES=$model MODEL_NAME=$want_model \
 		docker compose -f docker-compose.yml -f docker-compose.bootstrap.yml "$@")
 }
 
 status=0
-for model in bge-m3 bge-reranker-v2-m3; do
+for model in chat tts; do
 	case "$model" in
-	bge-m3)
-		want_services="agent embeddings"
-		want_profile_service="embeddings"
+	chat)
+		want_services="agent localai"
+		want_profile_service="localai"
+		want_model=$chat_model
 		;;
-	bge-reranker-v2-m3)
-		want_services="agent reranker"
-		want_profile_service="reranker"
+	tts)
+		want_services="agent tts"
+		want_profile_service="tts"
+		want_model=$model
 		;;
 	esac
 
@@ -188,7 +191,7 @@ import json
 import sys
 print(json.load(sys.stdin)["services"]["agent"]["environment"]["MODEL"])
 ')
-	assert_eq "$model agent MODEL" "$model" "$agent_model" || status=1
+	assert_eq "$model agent MODEL" "$want_model" "$agent_model" || status=1
 
 	check_topology "$model" "$json" || status=1
 
