@@ -1,0 +1,71 @@
+{
+  "contract": "nexus-grid-ws",
+  "from": 2,
+  "to": 3,
+  "compatible": true,
+  "frames": {
+    "error": {
+      "added_properties": [],
+      "removed_properties": [],
+      "required_added": [],
+      "required_removed": [],
+      "type_changes": []
+    },
+    "heartbeat": {
+      "added_properties": [],
+      "removed_properties": [],
+      "required_added": [],
+      "required_removed": [],
+      "type_changes": []
+    },
+    "pong": {
+      "added_properties": [],
+      "removed_properties": [],
+      "required_added": [],
+      "required_removed": [],
+      "type_changes": []
+    },
+    "register": {
+      "added_properties": [],
+      "removed_properties": [],
+      "required_added": [],
+      "required_removed": [],
+      "type_changes": []
+    },
+    "registered": {
+      "added_properties": [],
+      "removed_properties": [],
+      "required_added": [],
+      "required_removed": [],
+      "type_changes": []
+    },
+    "result": {
+      "added_properties": [
+        "attempt_id",
+        "backend",
+        "input_digest",
+        "issued_at",
+        "model",
+        "node_id",
+        "nonce",
+        "output_digest",
+        "signature",
+        "version"
+      ],
+      "removed_properties": [],
+      "required_added": [],
+      "required_removed": [],
+      "type_changes": []
+    },
+    "task": {
+      "added_properties": [],
+      "removed_properties": [],
+      "required_added": [],
+      "required_removed": [],
+      "type_changes": []
+    }
+  },
+  "added_frames": [
+    "result_ack"
+  ]
+}

@@ -19,7 +19,7 @@ services:
   agent:
     build:
       context: .
-      dockerfile: agent-go/Dockerfile
+      dockerfile: Dockerfile
     image: nexus-grid-miner-agent:latest
     init: true
     restart: unless-stopped
