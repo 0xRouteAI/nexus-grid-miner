@@ -1,0 +1,163 @@
+Upstream-PR: none (LocalAI kernel)
+Adapted-by: Ettore Di Giacinto <mudler@localai.io> (written for LocalAI; the idea of a token group sized to the real routing comes from Strata, MIT, commits 7d635fe05 and 5281882cf; no code copied)
+Rebase-note: rebased onto #34173, whose hash kernel of the few-row id quantizer already takes 128 tokens of an 8-used model: the token-bit words of the quantizer and the shared-memory test are dropped
+
+CUDA: MUL_MAT_ID with 25 to 128 tokens (many-stream verify rounds, DFlash2 batches,
+short prompt chunks) of a model with 256 experts and 8 used.
+
+Upstream sends MUL_MAT_ID with 9 to 24 tokens to few-row MMQ (one block per expert
+and group of 8 tokens, each expert read once) and everything above to full MMQ,
+whose tile width comes from the mean rows per expert: 8 for up to 128 tokens.
+Real routing is far from the mean. At 64 tokens of Qwen4-35B-A3B about 70% of the
+experts get no row, a third of the others get one row and the hottest get more
+than 16, so the 8-wide full-MMQ tiles are slow for 25 to 64 tokens and too narrow
+for the hot experts above that.
+
+With the switch on:
+ - few-row MMQ takes MUL_MAT_ID up to 64 tokens. Upstream's id quantizer builds the
+   pairs of up to 1024 entries (128 tokens of an 8-used model) with a hash table
+   (#34173), so this patch no longer changes the quantizer.
+ - full MMQ for MUL_MAT_ID with 24 to 128 tokens uses a tile of 16 columns (types that
+   few-row MMQ does not take, such as NVFP4 on Thor, and more than 64 tokens).
+The tile width does not change any bit of the result. Few-row MMQ and full MMQ
+round differently, so a matmul with 25 to 64 tokens differs from the old result
+in the last bits, as the 9 to 24 token case that upstream already sends to
+few-row MMQ.
+
+Switch: LLAMA_LOCALAI_MOE_GROUPS, read once. 0 = the upstream choice, 1 = on for
+every NVIDIA GPU with MMQ, unset = on for NVIDIA Thor (sm_110) only, where it
+measured faster. The model option localai_moe_groups sets it, and the patch
+report of 0090 says on, off or not used per device. See
+backend/cpp/llama-cpp/PATCHES.md.
+
+diff --git a/ggml/src/ggml-cuda/localai-moe-group-range.cuh b/ggml/src/ggml-cuda/localai-moe-group-range.cuh
+new file mode 100644
+index 000000000..f856ad44f
+--- /dev/null
++++ b/ggml/src/ggml-cuda/localai-moe-group-range.cuh
+@@ -0,0 +1,50 @@
++#pragma once
++
++// LocalAI: token range of the grouped MoE kernels for MUL_MAT_ID with 25 to 128 tokens (0121).
++//
++// Upstream runs MUL_MAT_ID with 9 to 24 tokens in few-row MMQ (one CUDA block per expert and group of 8 tokens)
++// and with more tokens in full MMQ, whose tile is picked from the mean number of rows per expert (8 for up to 128
++// tokens of a 256 expert, 8 used model). Real routing is skewed: at 64 tokens of Qwen4-35B-A3B about 70% of the
++// experts get no row, a third of the active ones get one row, and the hot ones get more than 16 rows. On NVIDIA
++// Thor (sm_110) that makes the full MMQ with 8-wide tiles slow for 25 to 64 tokens, and too narrow for the hot
++// experts above 96 tokens. With the switch on:
++//   - few-row MMQ takes MUL_MAT_ID up to 64 tokens instead of 24 (its id quantizer takes up to 128 tokens);
++//   - full MMQ for MUL_MAT_ID from 24 tokens (the types few-row MMQ does not take, and more than 64 tokens)
++//     uses a tile of 16 columns instead of 8.
++// The tile width does not change any result. Few-row MMQ and full MMQ round differently, so the output of a matmul
++// with 25 to 64 tokens changes in the last bits (as for 9 to 24 tokens, which upstream already sends to few-row MMQ).
++//
++// Switch: LLAMA_LOCALAI_MOE_GROUPS, read once. 0 = the upstream choice, 1 = on for every NVIDIA GPU with MMQ,
++// unset = on for NVIDIA Thor only, the GPU where it measured faster. GB10 measured within noise.
++
++#include "common.cuh"
++
++#include <cstdlib>
++
++#define LOCALAI_MOE_GROUPS_CC_THOR 1100
++
++static int localai_moe_groups_mode() {
++    static const int mode = [] {
++        const char * env = getenv("LLAMA_LOCALAI_MOE_GROUPS");
++        return env == nullptr ? -1 : (atoi(env) != 0 ? 1 : 0);
++    }();
++    return mode;
++}
++
++static bool localai_moe_groups_enabled(const int cc) {
++    const int mode = localai_moe_groups_mode();
++    if (mode >= 0) {
++        return mode == 1;
++    }
++    return cc == LOCALAI_MOE_GROUPS_CC_THOR;
++}
++
++// Host: the largest number of tokens of a MUL_MAT_ID that few-row MMQ takes, from the upstream value.
++static int localai_moe_groups_few_max_tokens(const int cc, const int upstream_max) {
++    return localai_moe_groups_enabled(cc) ? 64 : upstream_max;
++}
++
++// Host: the tile width of full MMQ for a MUL_MAT_ID with n_tokens tokens, 0 = keep the width chosen upstream.
++static int localai_moe_groups_tile(const int cc, const int64_t n_tokens) {
++    return localai_moe_groups_enabled(cc) && n_tokens >= 24 && n_tokens <= 128 ? 16 : 0;
++}
+diff --git a/ggml/src/ggml-cuda/localai-patch-report.cu b/ggml/src/ggml-cuda/localai-patch-report.cu
+index 94748dc11..9e4176cbe 100644
+--- a/ggml/src/ggml-cuda/localai-patch-report.cu
++++ b/ggml/src/ggml-cuda/localai-patch-report.cu
+@@ -12,6 +12,7 @@
+ #include "localai-fa-ncols2.cuh"      // 0012
+ #include "localai-pdl-stage.cuh"      // 0014
+ #include "localai-expert-prefetch.cuh" // 0120
++#include "localai-moe-group-range.cuh" // 0121
+ #include "localai-mmq-few-start.cuh"  // 0015
+ #include "localai-mmvq-split-gate.cuh"   // 0024
+ #include "localai-mmvq-small-k-limit.cuh" // 0025
+@@ -153,6 +154,10 @@ const char * ggml_backend_cuda_localai_patch_report(void) {
+             localai_report_switch(out, first, "localai_expert_pf",
+                 !GGML_CUDA_CC_IS_NVIDIA(cc) ? "not_used" : localai_expert_pf_enabled(id) ? "on" : "off");
+ 
++            // 0121: the token range of few-row MMQ and the full-MMQ tile; the automatic choice runs it on Thor only.
++            localai_report_switch(out, first, "localai_moe_groups",
++                !GGML_CUDA_CC_IS_NVIDIA(cc) ? "not_used" : localai_moe_groups_enabled(cc) ? "on" : "off");
++
+             // 0109: device policy. Each prefill also has to match the graph and layout.
+             localai_report_switch(out, first, "localai_direct_pack",
+                 !localai_direct_pack::supported(id) ? "not_used" : localai_direct_pack::enabled(id) ? "on" : "off");
+diff --git a/ggml/src/ggml-cuda/mmq-few.cu b/ggml/src/ggml-cuda/mmq-few.cu
+index 087ab16ac..2af5892b1 100644
+--- a/ggml/src/ggml-cuda/mmq-few.cu
++++ b/ggml/src/ggml-cuda/mmq-few.cu
+@@ -11,6 +11,7 @@
+ #include "quantize.cuh"
+ #include "vecdotq.cuh"
+ #include "localai-mmq-few-start.cuh" // LocalAI: few-row MMQ start per GPU (0015)
++#include "localai-moe-group-range.cuh" // LocalAI: MUL_MAT_ID token range of few-row MMQ (0121)
+ 
+ #include <type_traits>
+ 
+@@ -1704,7 +1705,9 @@ bool ggml_cuda_should_use_mmq_few(const ggml_tensor * src0, const ggml_tensor *
+     const bool fp4       = !ids && mmq_few_use_fp4(src0->type, prec_requested, cc);
+     const int  min_ncols = localai_mmq_few_start_min_ncols(src0->type, ids != nullptr, cc, // LocalAI: per-GPU start (0015)
+         ggml_cuda_mmq_few_min_ncols(src0->type, cc, src0->ne[0], ids != nullptr, fp4)); // LocalAI
+-    if (min_ncols == 0 || ncols < min_ncols || ncols > MMQ_FEW_MAX_NCG*MMQ_FEW_NCOLS) {
++    // LocalAI 0121: MUL_MAT_ID takes more tokens than the column groups of MUL_MAT
++    const int max_ncols = ids ? localai_moe_groups_few_max_tokens(cc, MMQ_FEW_MAX_NCG*MMQ_FEW_NCOLS) : MMQ_FEW_MAX_NCG*MMQ_FEW_NCOLS;
++    if (min_ncols == 0 || ncols < min_ncols || ncols > max_ncols) {
+         return false;
+     }
+     // MUL_MAT: the src1 quantizer launches ne12*ne13 CUDA blocks in z, the limit is 65535
+diff --git a/ggml/src/ggml-cuda/mmq.cu b/ggml/src/ggml-cuda/mmq.cu
+index 79357a809..fe41dec39 100644
+--- a/ggml/src/ggml-cuda/mmq.cu
++++ b/ggml/src/ggml-cuda/mmq.cu
+@@ -3,6 +3,7 @@
+ #include "mmq-config.cuh"
+ #include "localai-hc-norm.cuh"
+ #include "localai-rdna35-q6k.cuh" // LocalAI: patch 0040
++#include "localai-moe-group-range.cuh" // LocalAI: patch 0121
+ #include "quantize.cuh"
+ #include "mmid.cuh"
+ 
+@@ -374,6 +375,16 @@ bool ggml_cuda_mul_mat_q(
+         }
+ 
+         J_best = ggml_cuda_mmq_get_J_best(src0->type, ncols_opt, fallback, cc, smpbo, prec_src1, &nthreads_best);
++        if (ids) { // LocalAI 0121: wider tiles for the hot experts of a skewed routing
++            const int j_moe = localai_moe_groups_tile(cc, ne12);
++            if (j_moe > 0) {
++                const ggml_cuda_mmq_config config = ggml_cuda_mmq_get_config(src0->type, j_moe, fallback, cc, prec_src1);
++                if (config.type != GGML_TYPE_COUNT && mmq_get_nbytes_shared(config, cc) <= smpbo) {
++                    J_best        = j_moe;
++                    nthreads_best = config.nthreads;
++                }
++            }
++        }
+     }
+     GGML_ASSERT(J_best > 0);
+ 

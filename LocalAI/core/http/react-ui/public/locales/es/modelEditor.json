@@ -1,0 +1,812 @@
+{
+    "proxyVision": {
+        "label": "Este modelo puede ver imágenes",
+        "hint": "Actívalo si el modelo remoto acepta imágenes. LocalAI no puede comprobarlo. Las imágenes adjuntas se envían al modelo con el mensaje."
+    },
+    "engineSettings": {
+        "prefill": {
+            "tokens": "Tokens por paso (para expertos)",
+            "tokensAuto": "Se adapta a la carga",
+            "tradeoff": "Activado: los otros chats se congelan menos mientras se lee un prompt largo. El prompt largo empieza a responder más tarde, y la velocidad total baja cuando llegan muchos prompts largos a la vez."
+        },
+        "title": "Ajuste del tiempo de ejecución",
+        "leadNoCommand": "Cómo {{engine}} carga y ejecuta este modelo. Un campo vacío mantiene el valor predeterminado.",
+        "loading": "Cargando los ajustes de {{engine}}",
+        "default": "Predeterminado",
+        "defaultIs": "Predeterminado ({{value}})",
+        "defaultTexts": {
+          "options_no_host": "on while streaming from the SSD"
+        },
+        "on": "Activado",
+        "off": "Desactivado",
+        "auto": "Automático",
+        "fixed": "Fijo",
+        "reset": "Restablecer {{name}}",
+        "groups": {
+            "memory": "Memoria",
+            "sampling": "Muestreo predeterminado",
+            "template": "Plantilla de chat",
+            "speed": "Velocidad",
+            "serving": "Servicio concurrente",
+            "speculative": "Decodificación especulativa",
+            "engine_advanced": "Opciones avanzadas de llama.cpp",
+            "localai_patches": "Parches de velocidad de LocalAI"
+        },
+        "fields": {
+            "context_size": "Tamaño del contexto",
+            "gpu_layers": "Capas en la GPU",
+            "options_parallel": "Ranuras paralelas",
+            "flash_attention": "Flash attention",
+            "cache_type_k": "Tipo de caché KV (K)",
+            "cache_type_v": "Tipo de caché KV (V)",
+            "parameters_batch": "Tamaño del lote",
+            "threads": "Hilos",
+            "options_threads_batch": "Hilos del lote",
+            "options_fit": "Ajustar a la memoria libre",
+            "options_fit_stream": "Streaming desde disco",
+            "options_no_op_offload": "Sin descarga de operaciones",
+            "parameters_temperature": "Temperatura",
+            "parameters_top_p": "Top-p",
+            "parameters_top_k": "Top-k",
+            "parameters_min_p": "Min-p",
+            "options_use_jinja": "Plantilla de chat Jinja",
+            "load_mode": "Modo de carga",
+            "options_ubatch": "Tamaño del microlote",
+            "options_paged_kv": "Servicio paginado",
+            "options_paged_preempt": "Pausar con la caché llena",
+            "options_prefill_budget": "Mantener ágiles los otros chats mientras se leen prompts largos",
+            "backend_sampling": "Muestreo en GPU",
+            "options_kv_pool_tokens": "Tokens del pool KV",
+            "options_kv_output_reserve": "Reserva de salida",
+            "options_cache_idle_slots": "Caché de slots inactivos",
+            "options_n_cache_reuse": "Bloque de reutilización de caché",
+            "options_slot_prompt_similarity": "Similitud del prompt por slot",
+            "options_kv_unified_per_slot": "Tokens por slot",
+            "options_cache_ram": "Memoria de la caché de prompts (MiB)",
+            "options_prompt_cache_disk": "Caché de prompts en disco",
+            "options_prompt_cache_disk_ttl_hours": "Vida de la caché en disco (horas)",
+            "options_prompt_cache_disk_min_tokens": "Tokens mínimos para la caché en disco",
+            "options_prompt_cache_disk_quota_mib": "Cuota de caché en disco por usuario (MiB)",
+            "options_prompt_cache_disk_max_size_mib": "Límite de la caché en disco (MiB)",
+            "options_prompt_cache_disk_shared": "Caché en disco compartida",
+            "options_prompt_cache_disk_low_free_mib": "Espacio libre bajo para la caché (MiB)",
+            "options_prompt_cache_disk_critical_free_mib": "Espacio libre crítico para la caché (MiB)",
+            "options_mmproj_use_gpu": "Proyector de visión en GPU",
+            "options_backend_sampling_min_slots": "Slots mínimos para muestreo en GPU",
+            "options_grammar_engine": "Motor de gramática",
+            "options_context_shift": "Desplazamiento de contexto",
+            "options_cont_batching": "Batching continuo",
+            "options_kv_unified": "Caché KV unificada",
+            "options_swa_full": "Caché de ventana deslizante completa",
+            "options_fit_params_target": "Margen de ajuste (MiB)",
+            "options_fit_params_min_ctx": "Contexto mínimo de ajuste",
+            "options_n_cpu_ffn": "Capas FFN densas en CPU",
+            "options_moe_cache_cpu_share": "Parte de CPU de la caché MoE",
+            "options_moe_cache_host_mib": "Nivel de host de la caché MoE (MiB)",
+            "options_no_host": "Pageable host memory",
+            "options_lazy_mode": "Carga diferida",
+            "options_split_mode": "División entre varias GPU",
+            "options_device": "Dispositivos",
+            "options_grpc_servers": "Workers RPC",
+            "options_check_tensors": "Comprobar tensores",
+            "options_warmup": "Calentamiento",
+            "options_verbosity": "Detalle de los logs",
+            "options_n_ctx_checkpoints": "Checkpoints de contexto",
+            "options_checkpoint_min_step": "Distancia entre checkpoints",
+            "options_n_rs_seq": "Instantáneas del estado recurrente",
+            "options_slot_save_path": "Carpeta de guardado de slots",
+            "options_yarn_orig_ctx": "Contexto original de YaRN",
+            "options_pooling_type": "Pooling de embeddings",
+            "options_embd_normalize": "Normalización de embeddings",
+            "options_image_min_tokens": "Tokens de visión mínimos por imagen",
+            "options_image_max_tokens": "Tokens de visión máximos por imagen",
+            "options_reasoning_format": "Formato del razonamiento",
+            "options_enable_reasoning": "Razonamiento",
+            "options_reasoning_budget": "Presupuesto de razonamiento",
+            "options_prefill_assistant": "Prellenar el asistente",
+            "options_spec_type": "Tipo especulativo",
+            "options_spec_n_max": "Tokens de borrador máximos",
+            "options_spec_n_min": "Tokens de borrador mínimos",
+            "options_spec_p_min": "Probabilidad mínima del borrador",
+            "options_spec_vocab_trim": "Vocabulario del borrador",
+            "options_spec_p_split": "Probabilidad de ramificación",
+            "options_draft_gpu_layers": "Capas del borrador en GPU",
+            "options_draft_threads": "Hilos del borrador",
+            "options_draft_threads_batch": "Hilos de lote del borrador",
+            "options_draft_cache_type_k": "Tipo de caché KV del borrador (K)",
+            "options_draft_cache_type_v": "Tipo de caché KV del borrador (V)",
+            "options_spec_draft_n_ubatch": "Micro-batch del borrador",
+            "options_spec_draft_sampling": "Muestreo del borrador",
+            "options_spec_draft_device": "Dispositivos del borrador",
+            "options_draft_cpu_moe": "MoE del borrador en CPU",
+            "options_draft_n_cpu_moe": "Capas MoE del borrador en CPU",
+            "options_draft_override_tensor": "Override de tensores del borrador",
+            "options_spec_ngram_size_n": "Longitud de búsqueda n-gram",
+            "options_spec_ngram_size_m": "Longitud de propuesta n-gram",
+            "options_spec_ngram_min_hits": "Coincidencias mínimas n-gram",
+            "options_spec_ngram_mod_n_min": "Mínimo de ngram-mod",
+            "options_spec_ngram_mod_n_max": "Máximo de ngram-mod",
+            "options_spec_ngram_mod_n_match": "Longitud de coincidencia ngram-mod",
+            "options_spec_ngram_map_k_size_n": "Longitud de búsqueda ngram-map-k",
+            "options_spec_ngram_map_k_size_m": "Longitud de propuesta ngram-map-k",
+            "options_spec_ngram_map_k_min_hits": "Coincidencias mínimas ngram-map-k",
+            "options_spec_ngram_map_k4v_size_n": "Longitud de búsqueda ngram-map-k4v",
+            "options_spec_ngram_map_k4v_size_m": "Longitud de propuesta ngram-map-k4v",
+            "options_spec_ngram_map_k4v_min_hits": "Coincidencias mínimas ngram-map-k4v",
+            "options_spec_lookup_cache_static": "Archivo de caché n-gram estática",
+            "options_spec_lookup_cache_dynamic": "Archivo de caché n-gram dinámica",
+            "draft_model": "Archivo del modelo borrador",
+            "options_spec_max_streams": "Pausar el borrador con más de N flujos",
+            "options_localai_mmq_stream_k_order": "Lectura más rápida de prompts largos",
+            "options_localai_fa_ncols2": "Prompts más rápidos en algunos modelos",
+            "options_localai_pdl_stage": "Respuestas más rápidas en GPU NVIDIA recientes",
+            "options_localai_mmq_few_start": "Respuestas más rápidas con pocas peticiones",
+            "options_localai_moe_group_small": "Modelos mixture-of-experts más rápidos con carga",
+            "options_localai_drop_page_cache": "Liberar la copia extra del modelo en memoria",
+            "options_localai_fast_sample": "Elección más rápida de cada palabra",
+            "options_localai_graph_arenas": "Menos preparación entre palabras",
+            "options_localai_split_gate": "Lectura separada de pesos de compuerta en filas cortas",
+            "options_localai_small_k_inclusive": "Respuestas más rápidas de más modelos pequeños en Jetson Thor",
+            "options_localai_mmvq_geom": "Decodificación más rápida de modelos de mezcla de expertos en Jetson Thor",
+            "options_localai_li_small_tile": "Decodificación más rápida de varias peticiones en DGX Spark y Jetson Thor",
+            "options_localai_hc_norm": "Lectura de prompts más rápida de Qwen4 en DGX Spark y Jetson Thor",
+            "options_localai_rdna35_q6k_mmq": "Prompts más rápidos para modelos Q6_K en AMD",
+            "options_localai_rdna35_fa_wmma_nogqa": "Prompts más rápidos para más modelos en AMD",
+            "options_localai_metal_moe_fewrow": "Modelos mixture-of-experts más rápidos en Apple",
+            "options_localai_metal_fa_gqa": "Respuestas más rápidas en chats largos en Apple",
+            "options_localai_moe_stream": "Prompts rápidos con modelos que no caben en memoria",
+            "options_localai_moe_prefetch": "Leer antes los siguientes expertos en modelos que no caben en memoria",
+            "options_localai_moe_cache_preload": "Llenar la caché MoE al cargar el modelo",
+            "options_localai_mmq_fused_iq": "Lectura de prompts más rápida en más modelos de mezcla de expertos en NVIDIA",
+            "options_localai_fa_q4_0_rows": "Decodificación más rápida con contextos largos y caché q4_0 en NVIDIA",
+            "options_localai_mtp_lookup": "Reutilizar texto repetido con MTP",
+            "options_localai_mmq_group": "Bloques pequeños para expertos",
+            "options_localai_gdn_mma": "Núcleos Tensor para GDN",
+            "options_localai_ssm_conv_prefill": "Calcular convoluciones SSM en una pasada",
+            "options_localai_direct_pack": "Empaquetar directamente las activaciones de expertos",
+            "options_localai_expert_pf": "Decodificación más rápida de modelos de expertos en DGX Spark",
+            "options_localai_moe_groups": "Decodificación más rápida de modelos de mezcla de expertos con muchos flujos en Jetson Thor",
+            "options_localai_int8_dense": "Lectura más rápida de prompts largos en Jetson Thor y DGX Spark",
+            "options_localai_glue": "Procesamiento más rápido del prompt de los modelos Qwen4 en DGX Spark y Jetson Thor",
+            "options_localai_gdn_ninfer": "Prompts más rápidos en modelos con gated delta net en DGX Spark y Jetson Thor",
+            "options_localai_int8_dense_wide": "Multiplicación de matrices int8 más amplia para prompts",
+            "options_localai_prefill_fusion": "Kernels de prompt fusionados",
+            "options_localai_ext_hc_pre": "Prompts más rápidos de modelos Qwen4 con pesos de mezcla separados en DGX Spark y Jetson Thor",
+            "options_localai_nvfp4_mmvq_geom": "Respuestas más rápidas de modelos de expertos NVFP4 en DGX Spark y Jetson Thor",
+            "options_localai_ngram_auto": "Proponer a partir del texto cuando no hay modelo borrador",
+            "options_spec_adaptive": "Longitud adaptativa (opción anterior)",
+            "options_spec_mode": "Longitud del borrador"
+        },
+        "choices": {
+            "load_mode": {
+                "default": "Predeterminado (auto)",
+                "none": "Ninguno (leído en memoria)",
+                "mmap": "mmap",
+                "mlock": "mlock",
+                "mmap_mlock": "mmap + mlock",
+                "direct_io": "E/S directa"
+            },
+            "backend_sampling": {
+                "off": "Desactivado",
+                "auto": "Automático",
+                "on": "Activado"
+            }
+        },
+        "hints": {
+            "load_mode": "Cómo se lee el archivo del modelo. Escribe mmap, mmlock y la opción direct_io.",
+            "backend_sampling": "Dónde se elige el siguiente token: en la CPU o en la GPU."
+        },
+        "errors": {
+            "notInteger": "Escribe un número entero.",
+            "notNumber": "Escribe un número.",
+            "range": "Escribe un valor de {{min}} a {{max}}.",
+            "min": "Escribe {{min}} o más.",
+            "max": "Escribe {{max}} o menos.",
+            "enum": "Usa uno de estos: {{values}}.",
+            "colon": "Los dos puntos cortan el valor. Quítalos.",
+            "empty": "Escribe una entrada o quita la fila.",
+            "rawOwned": "{{name}} lo define un campo de arriba. Usa ese campo.",
+            "layerRange": "Cada rango necesita una capa inicial y una final, y el final no puede estar antes del inicio.",
+            "overrideShape": "Escribe cada entrada como patrón=búfer: {{entry}}",
+            "overrideTarget": "El nombre del búfer solo puede tener letras, dígitos y guiones bajos: {{target}}",
+            "overrideRegex": "Este patrón no es una expresión regular válida: {{entry}}"
+        },
+        "placement": {
+            "title": "Ubicación de los tensores",
+            "modes": {
+                "off": "Desactivado (decide {{engine}})",
+                "experts": "Expertos MoE en la CPU",
+                "rest": "Primeras N capas en la GPU, expertos del resto en la CPU",
+                "ranges": "Expertos de las capas elegidas en la CPU",
+                "raw": "Regex personalizada"
+            },
+            "help": {
+                "off": "No se escribe nada.",
+                "experts": "Mantiene los pesos de los expertos de cada capa en la memoria del sistema. El resto del modelo se queda en la GPU.",
+                "rest": "Mantiene las primeras N capas en la GPU y pone en la CPU los expertos de todas las capas siguientes. Con el número total de capas, el patrón lista el resto como un solo rango.",
+                "ranges": "Mantiene en la memoria del sistema los expertos de las capas que elijas, por ejemplo 0-6 y 18-23.",
+                "raw": "Escribe el valor tal como lo tecleas."
+            },
+            "gpuLayers": "Capas con expertos en la GPU",
+            "layers": "Capas",
+            "rangeN": "Rango {{n}}",
+            "from": "Primera capa",
+            "to": "Última capa",
+            "addRange": "Añadir rango",
+            "removeRange": "Quitar el rango {{n}}",
+            "raw": "Valor de override",
+            "rawHint": "Entradas patrón=búfer separadas por comas, como en {{binary}} {{flag}}.",
+            "generated": "Valor generado",
+            "nothing": "Ninguno. {{engine}} coloca los tensores.",
+            "mode": "Ubicación",
+            "totalLayers": "Capas totales",
+            "totalUnknown": "Desconocido",
+            "failed": "El servidor no pudo construir el patrón: {{message}}",
+            "building": "Construyendo el patrón"
+        },
+        "presets": {
+            "title": "Empezar desde una configuración",
+            "bigMoe": {
+                "name": "MoE grande en GPU pequeña",
+                "text": "Todas las capas en la GPU, expertos en la CPU, caché KV de 8 bits."
+            },
+            "maxContext": {
+                "name": "Contexto máximo",
+                "text": "Contexto de 128K, flash attention y caché KV de 8 bits."
+            },
+            "lowVram": {
+                "name": "Poca VRAM",
+                "text": "Contexto de 4K, caché KV de 4 bits y un microlote pequeño."
+            }
+        },
+        "applied": {
+            "title": "{{name}}: ajustes cambiados: {{count}}.",
+            "none": "No cambió nada. El formulario ya tenía estos valores.",
+            "note": "Los campos siguen siendo editables. No se guarda nada hasta que guardes el modelo.",
+            "undo": "Deshacer",
+            "dismiss": "Ocultar"
+        },
+        "raw": {
+            "title": "Opciones avanzadas",
+            "hint": "Otras entradas de la lista options, una por fila: nombre:valor, o un flag de {{binary}} como --flag:value.",
+            "empty": "No hay otras opciones.",
+            "entry": "Opción {{n}}",
+            "remove": "Quitar {{entry}}",
+            "add": "Añadir opción"
+        },
+        "preview": {
+            "title": "Vista previa del comando",
+            "aside": "Línea de comandos",
+            "updating": "Actualizando",
+            "loading": "Cargando el comando",
+            "copy": "Copiar",
+            "copied": "Copiado",
+            "copyFailed": "No se pudo copiar",
+            "failed": "La vista previa no está disponible.",
+            "note": "El comando de {{binary}} que corresponde a estos ajustes. LocalAI inicia el backend por su cuenta; esta línea sirve para comparar y para usarla fuera de LocalAI."
+        },
+        "paste": {
+            "title": "Pegar un comando de {{binary}}",
+            "hint": "Los flags con un campo rellenan ese campo. Los flags sin campo se conservan como opciones sin procesar y se listan abajo.",
+            "fill": "Rellenar el formulario",
+            "failed": "No se pudo leer el comando.",
+            "source": "Comando pegado",
+            "filled": "Ajustes rellenados: {{count}}.",
+            "allMapped": "Se asignaron todos los flags.",
+            "modelFile": "El comando usa el archivo de modelo {{file}}.",
+            "modelFileKept": "Este modelo mantiene {{file}} hasta que elijas otra cosa.",
+            "useModelFile": "Usar este archivo",
+            "warnings": "Avisos: {{count}}",
+            "unmapped": "Flags sin asignar: {{count}}",
+            "unmappedNote": "Un flag sin campo se conserva como opción sin procesar y llega a {{engine}} tal cual. Quita los que no quieras.",
+            "keep": "Conservar como opción sin procesar",
+            "keepAll": "Conservar todos",
+            "kept": "Conservado",
+            "ignored": "Ignorado",
+            "drop": "Quitar"
+        },
+        "schemaError": {
+            "title": "El ajuste del tiempo de ejecución no está disponible.",
+            "body": "El servidor no envió los ajustes de {{engine}} ({{message}}). Aún puedes editar cada ajuste como texto en la otra pestaña de este editor.",
+            "retry": "Reintentar",
+            "openYaml": "Editar como texto"
+        },
+        "readOnly": {
+            "title": "Solo lectura.",
+            "body": "Solo un administrador puede cambiar estos ajustes."
+        },
+        "quick": {
+            "title": "Configuración rápida",
+            "custom": "Personalizada",
+            "customText": "Ajusta tú los campos de abajo.",
+            "slots": {
+                "label": "Número de slots",
+                "placeholder": "por ejemplo 6",
+                "hint": "Un número entero de 1 a {{max}}. Pulsa Intro para aplicar, Escape para deshacer.",
+                "text": "Escribe cuántas peticiones atender a la vez.",
+                "errors": {
+                    "integer": "Usa un número entero, como 6.",
+                    "min": "Usa al menos 1 slot.",
+                    "max": "Usa como máximo {{max}} slots."
+                }
+            },
+            "estimating": "Estimando...",
+            "more": "≈ {{size}} más de memoria",
+            "less": "≈ {{size}} menos de memoria",
+            "estimate": "Estas cifras son estimaciones.",
+            "approximate": "Estimaciones aproximadas: la estructura del modelo no se leyó del archivo.",
+            "failed": "La estimación de memoria no está disponible.",
+            "batch": "Lote",
+            "concurrency": "Concurrencia",
+            "bestFor": "Ideal para: {{use}}",
+            "share": "Unos {{tokens}} tokens de contexto por flujo",
+            "tight": "La caché KV f16 no cabe, así que se usa una de 8 bits.",
+            "unsupported": "No disponible aquí",
+            "needs": "Necesita {{size}} de memoria",
+            "noFit": "No cabe: ≈ {{size}} de {{limit}}",
+            "shared": "Los slots comparten una sola caché KV, así que más flujos necesitan más o menos la misma memoria: cada flujo recibe una parte menor del contexto.",
+            "compare": "Comparar configuraciones",
+            "nowLabel": "Memoria ahora",
+            "nowShort": "Caché KV ≈ {{kv}}, búferes de cálculo ≈ {{compute}}, con {{context}} tokens",
+            "estimateShort": "Estimación",
+            "approximateShort": "Estimación aproximada",
+            "moreShort": "+{{size}}",
+            "lessShort": "−{{size}}",
+            "drafting": "Borrador",
+            "placement": "Ubicación"
+        },
+        "profiles": {
+            "balanced": {
+                "name": "Equilibrado",
+                "text": "Los tamaños de lote predeterminados: LocalAI los elige para tu GPU.",
+                "line": "Tamaños de lote que LocalAI elige para su GPU."
+            },
+            "longPrompts": {
+                "name": "Prompts largos",
+                "text": "Un lote de 2048. Los prompts largos se leen mucho más rápido; los búferes de cálculo usan más memoria.",
+                "memory": {
+                    "discrete": "En una GPU dedicada el microlote es 1024: su búfer de cálculo debe caber en una sola tarjeta."
+                },
+                "line": "Lee los prompts largos mucho más rápido. Usa más memoria."
+            },
+            "concurrencyDefault": {
+                "name": "Predeterminado",
+                "text": "LocalAI elige los slots para tu GPU y el backend usa sus valores predeterminados.",
+                "bestFor": "Una persona o pocas.",
+                "line": "Para una persona o unas pocas. LocalAI elige los slots."
+            },
+            "streams2": {
+                "name": "2 flujos",
+                "text": "2 slots con servicio paginado: dos peticiones a la vez, y una petición espera en lugar de fallar cuando la caché KV está llena. Predeterminado ya elige 2 en una GPU con 4 a 8 GiB de memoria.",
+                "bestFor": "Tú y una persona o herramienta más.",
+                "short": "2",
+                "line": "Para ti y una persona o herramienta más."
+            },
+            "streams4": {
+                "name": "4 flujos",
+                "text": "4 slots con servicio paginado: las peticiones comparten la caché KV y esperan en lugar de fallar cuando está llena. Predeterminado ya elige 4 en una GPU con 8 a 32 GiB de memoria.",
+                "bestFor": "Un grupo pequeño, o unas pocas herramientas a la vez.",
+                "short": "4",
+                "line": "Para un grupo pequeño, o unas pocas herramientas a la vez."
+            },
+            "streams8": {
+                "name": "8 flujos",
+                "text": "8 slots con servicio paginado: las solicitudes comparten la caché KV y esperan en lugar de fallar cuando está llena.",
+                "bestFor": "Un equipo que chatea con un modelo.",
+                "short": "8",
+                "line": "Para un equipo que chatea con un modelo."
+            },
+            "streams16": {
+                "name": "16 flujos",
+                "text": "16 slots, muestreo en GPU cuando corren 16 solicitudes, sin borradores.",
+                "bestFor": "Agentes y herramientas que envían solicitudes en paralelo.",
+                "memory": {
+                    "system": "Sin GPU: los tokens se muestrean en la CPU."
+                },
+                "short": "16",
+                "line": "Para agentes y herramientas que envían solicitudes en paralelo."
+            },
+            "streams32": {
+                "name": "32+ flujos",
+                "text": "32 slots con muestreo en GPU siempre activo y sin borradores: el máximo de tokens por segundo en total, cada flujo más lento.",
+                "bestFor": "Trabajos por lotes y muchos usuarios a la vez.",
+                "memory": {
+                    "discrete": "Caché KV de 8 bits: caben el doble de tokens, con un pequeño coste en calidad y velocidad.",
+                    "system": "No disponible sin GPU: una CPU repartida entre 32 flujos hace que cada uno sea demasiado lento."
+                },
+                "short": "32+",
+                "line": "Para trabajos por lotes y muchos usuarios. El máximo de tokens por segundo en total."
+            },
+            "draftOff": {
+                "name": "Desactivado",
+                "short": "No",
+                "text": "Ningún borrador: ni modelo borrador, ni MTP, ni propuestas a partir del texto. Escribe spec_type: none.",
+                "bestFor": "Muchas solicitudes en paralelo y comparaciones de velocidad.",
+                "line": "Ningún borrador."
+            },
+            "draftAuto": {
+                "name": "Automático",
+                "short": "Automático",
+                "text": "No se fija nada. LocalAI puede proponer a partir del texto de la solicitud y de la respuesta, y deja de hacerlo donde no compensa.",
+                "bestFor": "Chat normal.",
+                "line": "Nada fijado: LocalAI decide."
+            },
+            "draftChat": {
+                "name": "Chat: modelo borrador",
+                "short": "Chat",
+                "text": "Un pequeño modelo borrador propone tokens. La longitud es automática: se mide mientras sirve.",
+                "bestFor": "Chat y prosa.",
+                "line": "Un modelo borrador con longitud automática, para chat y prosa.",
+                "note": "Elige el modelo borrador en la sección Borrador de abajo."
+            },
+            "draftCode": {
+                "name": "Edición de código: n-gram",
+                "short": "Código",
+                "text": "Los borradores por n-gramas proponen texto que ya está en el contexto. Sin modelo adicional. La longitud sigue fija.",
+                "bestFor": "Ediciones de código y otra salida que repite su entrada.",
+                "line": "Borradores por n-gramas con longitud fija, para editar código."
+            },
+            "draftMtp": {
+                "name": "MTP",
+                "short": "MTP",
+                "text": "La cabeza de predicción multitoken del modelo hace el borrador, con los valores que LocalAI usa para MTP. Solo para un modelo con cabeza MTP.",
+                "bestFor": "Modelos con cabeza MTP: sin un segundo modelo que cargar.",
+                "line": "La propia cabeza MTP del modelo hace el borrador."
+            },
+            "placementAuto": {
+                "name": "Auto (recomendado)",
+                "short": "Auto (recomendado)",
+                "text": "llama.cpp ajusta el modelo a la memoria libre al cargarlo: cuántas capas van a la GPU y qué expertos MoE quedan en la memoria del sistema.",
+                "bestFor": "La mayoría de los modelos. Cámbialo solo para ubicar el modelo a mano.",
+                "line": "llama.cpp ubica el modelo según la memoria libre al cargarlo."
+            }
+        },
+        "choiceHints": {
+            "backend_sampling": {
+                "off": "Muestrea los tokens en la CPU. No se escribe nada en el archivo.",
+                "auto": "Usa el muestreo en GPU cuando el modelo se ejecuta en una GPU con varias peticiones en paralelo y la petición no necesita gramática ni logprobs.",
+                "on": "Muestrea los tokens en la GPU. Más rápido con muchas peticiones en paralelo. Se desactiva solo en las peticiones que usan una gramática, un presupuesto de razonamiento o logprobs."
+            },
+            "load_mode": {
+                "default": "Elige llama.cpp: mapeado en memoria, salvo en GPU integradas, donde el modelo ocuparía el doble."
+            }
+        },
+        "groupCount": "{{count}} ajustes",
+        "drafting": {
+            "title": "Borrador (decodificación especulativa)",
+            "lead": "Un borrador rápido propone los siguientes tokens y el modelo los comprueba en un paso. Las respuestas llegan antes; la salida no cambia.",
+            "mode": "Modo",
+            "more": "Más opciones de borrador",
+            "auto": "{{mode}} está activado por defecto: este modelo tiene un cabezal MTP, así que LocalAI hace borradores con él salvo que elijas Desactivado.",
+            "custom": {
+                "title": "Configuración de borrador personalizada",
+                "body": "Este modelo usa spec_type {{kinds}}, que ningún modo cubre. Se queda así hasta que elijas un modo."
+            },
+            "modes": {
+                "off": {
+                    "label": "Desactivado",
+                    "doc": "Ningún borrador: ni modelo borrador, ni MTP, ni propuestas a partir del texto. Escribe spec_type: none."
+                },
+                "auto": {
+                    "label": "Automático",
+                    "doc": "No se fija nada. LocalAI puede proponer a partir del texto de la solicitud y de la respuesta, y deja de hacerlo donde no compensa."
+                },
+                "ngram": {
+                    "label": "N-grama",
+                    "doc": "Propone los tokens que siguieron a las mismas palabras antes en la conversación. Sin modelo extra ni memoria extra.",
+                    "note": "Ideal para salidas que repiten su entrada, como ediciones de código o citas largas. En un chat normal gana poco y puede costar un pequeño porcentaje."
+                },
+                "model": {
+                    "label": "Modelo borrador",
+                    "doc": "Un modelo pequeño con el mismo vocabulario propone tokens y el modelo los comprueba en un paso.",
+                    "note": "El modelo borrador se carga junto al modelo y usa su propia memoria."
+                },
+                "mtp": {
+                    "label": "MTP",
+                    "doc": "El propio cabezal de predicción multitoken del modelo propone los siguientes tokens. No hay un segundo modelo que cargar."
+                }
+            },
+            "fields": {
+                "ngram": {
+                    "options_spec_ngram_mod_n_min": {
+                        "label": "Tokens de borrador, mínimo",
+                        "hint": "Menor número de tokens que debe proponer una coincidencia para usarla."
+                    },
+                    "options_spec_ngram_mod_n_max": {
+                        "label": "Tokens de borrador, máximo",
+                        "hint": "Mayor número de tokens propuestos tras una coincidencia."
+                    },
+                    "options_spec_ngram_mod_n_match": {
+                        "label": "Longitud de coincidencia",
+                        "hint": "Tokens que deben coincidir con un pasaje anterior antes de copiarlo."
+                    }
+                },
+                "model": {
+                    "options_spec_n_min": {
+                        "label": "Tokens de borrador, mínimo",
+                        "hint": "Menor número de tokens de borrador que vale la pena comprobar. 0 comprueba cualquier borrador."
+                    },
+                    "options_spec_n_max": {
+                        "label": "Tokens de borrador, máximo",
+                        "hint": "Mayor número de tokens que propone el modelo borrador por paso. Más solo ayuda si acierta a menudo."
+                    },
+                    "options_spec_p_min": {
+                        "label": "Umbral de aceptación",
+                        "hint": "El modelo borrador corta el borrador cuando está menos seguro que este valor, de 0 a 1."
+                    }
+                },
+                "mtp": {
+                    "options_spec_n_max": {
+                        "label": "Tokens de borrador, máximo",
+                        "hint": "Mayor número de tokens que propone el cabezal MTP por paso."
+                    },
+                    "options_spec_p_min": {
+                        "label": "Umbral de aceptación",
+                        "hint": "El cabezal corta el borrador cuando está menos seguro que este valor, de 0 a 1."
+                    },
+                    "options_spec_vocab_trim": {
+                        "label": "Vocabulario del borrador",
+                        "hint": "Cuántos identificadores de token puntúa la cabeza MTP por cada token propuesto. Auto elige una lista corta de los identificadores comunes y se queda con la más rápida entre la lista corta y el vocabulario completo. Off puntúa todos. El modelo sigue comprobando cada token propuesto sobre el vocabulario completo, así que la salida no cambia."
+                    }
+                }
+            },
+            "streams": {
+                "label": "Pausar el borrador con más de N flujos",
+                "hint": "El borrador se pausa mientras generan a la vez más solicitudes que este número, y se reanuda cuando baja la carga. 0 nunca pausa.",
+                "autoDefault": "0",
+                "autoHint": "En Automática, ningún borrador se pausa: Automática solo los mantiene donde son más rápidos. Para pausar los borradores por encima de cierto número de solicitudes, indícalo aquí (0 nunca pausa), o elige Desactivado para dejar de usarlos. Un modelo con spec_p_min mayor que 0 mantiene MTP en una solicitud."
+            },
+            "picker": {
+                "label": "Modelo borrador",
+                "placeholder": "Elige un modelo instalado",
+                "hint": "Un modelo pequeño de la misma familia, como uno de 0.6B o 1B.",
+                "filter": "Filtrar modelos",
+                "loading": "Cargando modelos instalados...",
+                "empty": "No hay instalado otro modelo que ejecute {{engine}}. Instala primero un modelo pequeño de la misma familia.",
+                "same": "Misma familia que este modelo",
+                "other": "Otros modelos instalados",
+                "file": "Definido en el archivo",
+                "fileRow": "No es un modelo instalado",
+                "noFile": "{{name}} no tiene un archivo de modelo que usar como borrador.",
+                "failed": "No se pudieron listar los modelos instalados."
+            },
+            "fit": {
+                "title": "Compatibilidad",
+                "ok": "Compatible",
+                "okText": "Mismo vocabulario: {{tokens}} tokens.",
+                "mismatch": "No cargará",
+                "mismatchText": "Los vocabularios difieren ({{main}} y {{draft}} tokens). llama.cpp rechaza esta pareja, así que el modelo no carga.",
+                "family": "Misma familia",
+                "familyText": "Ambos son modelos {{family}}. No se pudo leer el vocabulario para confirmarlo.",
+                "unknown": "Sin comprobar",
+                "unknownText": "No se pudieron comparar los vocabularios. El borrador debe usar el mismo tokenizador que el modelo.",
+                "unmatched": "El archivo no es un modelo instalado, así que no se puede comprobar."
+            },
+            "memory": {
+                "title": "Memoria",
+                "total": "≈ {{size}} más",
+                "split": "({{weights}} de pesos y {{kv}} de caché KV con {{context}} tokens).",
+                "none": "No hay estimación para este modelo.",
+                "unmatched": "Sin estimación: cuenta con el tamaño del archivo más una caché KV tan grande como el contexto del modelo."
+            },
+            "length": {
+                "label": "Longitud del borrador",
+                "choices": {
+                    "auto": "Automática",
+                    "adaptive": "Adaptativa",
+                    "fixed": "Fija"
+                },
+                "docs": {
+                    "auto": "Se mide mientras sirve: usa borradores cuando es más rápido con la carga actual y elige cada longitud.",
+                    "adaptive": "Siempre usa borradores y elige cada longitud hasta el máximo de tokens.",
+                    "fixed": "Siempre propone el máximo de tokens, como llama.cpp."
+                },
+                "auto": {
+                    "upTo": "Automática: hasta {{count}} tokens",
+                    "drafts": "Automática: {{engine}} propone borradores de hasta {{count}} tokens cuando es más rápido con la carga actual, y si no decodifica sin el generador de borradores.",
+                    "draftsNoCount": "Automática: {{engine}} propone borradores cuando es más rápido con la carga actual, y si no decodifica sin el generador de borradores.",
+                    "adaptive": "Automática: longitud adaptativa",
+                    "fixed": "Automática: longitud fija",
+                    "off": "Automática: sin borradores",
+                    "flag": "Lo decide un flag pasado al motor."
+                },
+                "override": "Fijada en {{mode}} para este modelo.",
+                "notLoaded": "Carga el modelo para ver qué hace Automática."
+            }
+        },
+        "memory": {
+            "label": "Tipo de memoria",
+            "auto": "Detectado: {{kind}}",
+            "autoUnknown": "No detectado",
+            "detected": "{{kind}} en este servidor ({{size}})",
+            "detectedDevice": "{{kind}} en este servidor: {{device}}, {{size}}",
+            "chosen": "{{kind}}, elegido por ti",
+            "unknown": "Tipo de memoria no detectado: se usan las reglas de {{kind}}",
+            "useValue": "Usar {{value}}",
+            "kinds": {
+                "unified": {
+                    "label": "Memoria unificada",
+                    "doc": "La GPU comparte la memoria del sistema (DGX Spark, Jetson, Apple silicon, APU de AMD). Caben más slots; la caché de prompts y los checkpoints se mantienen pequeños porque usan la misma memoria."
+                },
+                "discrete": {
+                    "label": "GPU dedicada",
+                    "doc": "La GPU tiene su propia memoria. Los slots se limitan según la estimación de VRAM, 32 flujos usan una caché KV de 8 bits y la caché de prompts queda en la memoria del sistema."
+                },
+                "system": {
+                    "label": "Sin GPU",
+                    "doc": "El modelo se ejecuta en la CPU en la memoria del sistema. Las cachés se mantienen pequeñas y no se ofrecen 32 flujos."
+                }
+            },
+            "advice": {
+                "unifiedLoadMode": "Con memoria unificada, un modelo mapeado en memoria se guarda dos veces mientras carga. Default lo carga una vez."
+            }
+        },
+        "flags": {
+            "show": "Mostrar flags de {{engine}}"
+        },
+        "more": "Más",
+        "groupLeads": {
+            "localai_patches": "Aceleraciones que LocalAI añade a llama.cpp. En Automático, cada una se usa solo donde ayuda. Desactiva una solo para comparar velocidades o buscar un problema. Elige llama.cpp original para desactivarlas todas y comparar. Un cambio se aplica la próxima vez que se cargue el modelo."
+        },
+        "fieldDetails": {
+            "options_localai_mmq_stream_k_order": "Procesamiento del prompt: cuando una matmul cuantizada tiene más teselas que bloques de GPU, las teselas de columna se recorren en el bucle exterior, de modo que los bloques que leen las mismas filas de pesos las comparten en la L2. Backport de una pull request abierta de llama.cpp. Automático lo usa solo en GB10, donde el procesamiento del prompt fue entre un 2% y un 13% más rápido con micro-batch 256 y 512. Activado lo usa en cualquier GPU NVIDIA, donde las mediciones publicadas en tarjetas dedicadas muestran pérdidas. Desactivado ejecuta el código original. Los resultados difieren ligeramente entre los dos órdenes.",
+            "options_localai_fa_ncols2": "Procesamiento del prompt a partir de 32 tokens para modelos cuyos grupos de cabezas requieren mucho relleno (por ejemplo, 5 o 6 cabezas query por cabeza KV): flash attention elige el ancho de tesela con menos relleno. Backport de una pull request abierta de llama.cpp. Automático lo usa solo en GB10, donde el procesamiento del prompt de Qwen3-14B fue entre un 11% y un 13% más rápido. Activado lo usa en cualquier GPU NVIDIA, donde su autor informa de que algunos tamaños de batch y máscaras van a cerca de la mitad de velocidad en una tarjeta dedicada. Desactivado ejecuta el código original.",
+            "options_localai_pdl_stage": "El kernel mat-vec cuantizado precarga sus pesos en la L2 antes de esperar al kernel anterior. Decodificación de un 3 % a un 14 % más rápida en GB10 y cerca de un 6 % en Thor, con resultados idénticos.",
+            "options_localai_mmq_few_start": "Con 2 a 8 tokens por paso (secuencias en decodificación o una ventana de verificación), las matmul cuantizadas pasan del kernel mat-vec al kernel MMQ de pocas filas en el número de columnas que midió más rápido en cada GPU. GB10: Qwen3-8B y Llama-3.1-8B Q4_K_M decodificaron un 4 % más rápido con 2 flujos. Thor: un 12 % más rápido con 2 flujos y un 28 % con 3.",
+            "options_localai_moe_group_small": "Modelos MoE con 2 a 8 tokens por paso: cada experto se lee una sola vez para todos los tokens enviados a él. Automático lo usa solo con expertos MXFP4/Q5_0 en GB10, donde gpt-oss-20b decodificó de un 6,5 % a un 12,3 % más rápido con 4 a 8 flujos. Activado lo usa con todos los tipos admitidos en cualquier GPU, lo que fue más lento en Thor. Desactivado usa el código original.",
+            "options_localai_drop_page_cache": "En una GPU que comparte memoria con la CPU, un modelo leído desde su archivo deja una segunda copia de los pesos en la caché de páginas. Esta opción descarta esa copia durante la carga, de modo que los pesos ocupan la memoria una sola vez y cabe un modelo o un contexto mayor. La velocidad no cambia. Volver a cargar el mismo modelo lee el archivo del disco otra vez.",
+            "options_localai_fast_sample": "El muestreo toma los logits más altos directamente de la fila de salida en lugar de construir y ordenar una lista de candidatos sobre todo el vocabulario. Los tokens muestreados son los mismos. Decodificación entre un 2,7 % y un 3,8 % más rápida en GB10 con Qwen3-8B a 1 y 8 flujos; en Thor la diferencia está dentro del ruido.",
+            "options_localai_graph_arenas": "Los pasos de decodificación y de verificación especulativa conservan el grafo de cada forma de lote en lugar de reconstruirlo cada vez que cambia el número de flujos o de tokens propuestos. Backport de una pull request abierta de llama.cpp. Con un modelo borrador, decodificación entre un 5 % y un 8 % más rápida en GB10 con Qwen3-8B; la decodificación normal y MTP igual o más rápida.",
+            "options_localai_split_gate": "Para filas cortas, el núcleo matriz-vector lee los pesos de compuerta en un bucle separado. El modo automático usa este bucle en Jetson Thor y para filas densas Q4_K de 1536 valores o Q3_K o IQ4_XS de 2048 valores en NVIDIA Ampere o posterior.",
+            "options_localai_small_k_inclusive": "Decodificación de modelos cuyas filas están justo en el límite de las filas cortas (2048 valores para Q4_K, por ejemplo): también usan el kernel matriz-vector para filas cortas. De una revisión anterior de una pull request abierta de llama.cpp, con resultados idénticos. Automático lo usa solo en Jetson Thor, donde Qwen2.5-3B Q4_K_M decodificó un 18 % más rápido y OLMoE un 7 %, o un 22 % y un 18 % junto con el bucle de pesos gate. Activado lo usa en todas las GPU que tienen este kernel: en GB10 fue entre un 1 % y un 3 % más lento. Desactivado usa el código original.",
+            "options_localai_mmvq_geom": "Geometría de lanzamiento del kernel matriz-vector para las matmul de un token al decodificar modelos de mezcla de expertos con pesos Q5_K, Q6_K y Q8_0: un bloque de 1 o 2 warps sobre 4 filas en lugar de 4 warps sobre una fila, para un token de una matmul de expertos y para 1 a 3 columnas de las demás matmul. Automático lo ejecuta solo en Jetson Thor, donde la decodificación de un modelo 35B-A3B con 3B parámetros activos fue entre un 5 % y un 8 % más rápida, una ventana de 2 o 3 tokens entre un 7 % y un 9 % más rápida en llama-bench, y la decodificación con MTP hasta un 1 % más rápida. No se midió en GB10. Activado lo ejecuta en cualquier GPU NVIDIA. Desactivado (0) usa la geometría original. La suma de una fila se hace en otro orden, así que la decodificación simple puede diferir del resultado original en los últimos bits; la salida con MTP fue idéntica.",
+            "options_localai_li_small_tile": "Decodificación de varias secuencias y verificación especulativa de modelos con un indexador de selección de bloques de 4 cabezas (Qwen4): con 2 a 7 tokens el indexador lee las claves una vez para varios tokens en lugar de una vez por token. De una pull request abierta de llama.cpp. Auto lo usa solo en DGX Spark (GB10) y Jetson Thor. En Thor, un modelo 35B-A3B con 3B parámetros activos que decodificaba 4 o 6 secuencias fue de un 3% a un 5% más rápido con un contexto de 32K y un 11% más rápido con 4 secuencias a 100K; un solo flujo con MTP ganó hasta un 2%. En GB10, 6 secuencias fueron un 5% más rápidas a 32K y un 34% a 100K, y 4 secuencias un 18% a 100K. Activado lo usa en cualquier GPU. Desactivado ejecuta el código original. El procesamiento del prompt no cambia.",
+            "options_localai_hc_norm": "Lectura de prompts de modelos con flujos residuales de hiperconexiones (Qwen4): la normalización previa a cada mezcla no escribe su flujo normalizado. La matmul cuantiza su entrada directamente desde el flujo sin procesar y la mezcla vuelve a calcular la normalización, así que cada mezcla mueve menos memoria. La salida es idéntica bit a bit a la de los nodos originales. Automático lo usa solo en DGX Spark (GB10) y Jetson Thor. Con un modelo 35B-A3B, GB10 leyó prompts de 4K, 16K y 100K tokens entre un 4% y un 5% más rápido y Thor prompts de 4K y 16K tokens alrededor de un 2% más rápido. Activado lo usa en todas las GPU NVIDIA. Desactivado ejecuta el código original. La decodificación y los prompts de menos de 32 tokens no cambian.",
+            "options_localai_rdna35_q6k_mmq": "Los pesos Q6_K con 257 a 512 tokens de prompt usan el kernel de matmul cuantizado en lugar de una descuantización y un matmul de hipBLAS. Procesamiento del prompt de un 8,7 % a un 10,1 % más rápido con un modelo Q6_K de 8B en Strix Halo. La salida puede diferir ligeramente, en los últimos bits, por lo que un texto voraz puede divergir tras algunas decenas de tokens. Desactivado ejecuta el código original.",
+            "options_localai_rdna35_fa_wmma_nogqa": "Los modelos sin atención de consulta agrupada (GQA), como OLMoE, ejecutan la atención del prompt en el kernel WMMA de atención flash. Procesamiento del prompt de un 2 % a un 6 % más rápido con OLMoE en Strix Halo.",
+            "options_localai_metal_moe_fewrow": "Modelos MoE con expertos Q8_0: de 8 a 31 tokens enviados al mismo experto comparten una sola lectura de sus pesos. OLMoE decodificó de 1,5 a 1,7 veces más rápido con 8 a 16 secuencias.",
+            "options_localai_metal_fa_gqa": "La atención de decodificación lee cada elemento K/V una vez para todas las cabezas de consulta de un grupo GQA, desde una KV de 4096 tokens. Hasta 1,10 veces más rápido con un contexto de 32K.",
+            "options_localai_moe_stream": "Cuando un modelo MoE no cabe en memoria, sus expertos se quedan en el archivo del modelo y la caché MoE guarda los que están en uso. Los prompts leen cada experto una vez cada 4096 tokens con varios hilos, en lugar de un fallo de página a la vez. En GB10 los prompts fueron de 1,6 a 1,7 veces más rápidos que con los expertos en la CPU desde el mapeo y de 2,5 a 5 veces más rápidos que desactivado, con la misma salida y la mitad de la RAM máxima. Desactivado lee todo el mapeo como antes.",
+            "options_localai_moe_prefetch": "Mientras una capa de un modelo MoE que funciona en parte desde disco lee un prompt, los expertos de la capa siguiente que más usó se leen del disco, tantos como el disco lee en ese tiempo, en 384 MiB de memoria del host tomados del nivel del dispositivo de la caché MoE. En GB10, Jetson Thor y un Apple M4 de 16 GB los prompts leídos del disco fueron de 1,09x a 1,20x más rápidos, y de 0,99x a 1,06x con el modelo en la caché de páginas, con la misma salida y la generación dentro del 2 %. Off lee cada experto cuando la capa lo necesita.",
+            "options_localai_moe_cache_preload": "Cuando un modelo usa una caché MoE, al cargar, un lote del tamaño de un prompt cuenta los expertos que usa cada capa y copia los más usados a la caché en el dispositivo, así los primeros prompts no los leen del archivo del modelo. En GB10, con un modelo MoE de 47 GB en streaming con un presupuesto de 31 GiB, el primer prompt corto respondió en 0,72 s en lugar de 2,15 s y el primer prompt de 6K tokens en 6,6 s en lugar de 7,8 s, con 3 s más de carga y la misma salida. Los prompts siguientes y la generación no cambiaron. Desactivado deja la caché vacía al cargar.",
+            "options_localai_mmq_fused_iq": "Procesamiento del prompt en modelos de mezcla de expertos con expertos IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS o IQ3_S: las matmuls gate y up y el GLU de una capa se ejecutan como un solo kernel, algo que llama.cpp upstream solo hace para Q4_K, Q5_K, Q6_K, Q8_0, IQ4_XS y NVFP4. Las activaciones se cuantizan y los expertos se ordenan una vez en lugar de dos, y desaparece el kernel del GLU. En GB10, Qwen3.8 Flash-Next IQ3_XXS leyó prompts de 3,9K y 5,8K tokens entre un 2,5 % y un 2,8 % más rápido con un ubatch de 2048 y entre un 4,0 % y un 4,8 % más rápido con 4096; la generación y los prompts de un modelo transmitido desde el disco no cambiaron. Cada valor se suma en un solo bloque, como en el kernel fusionado de upstream, así que las últimas cifras pueden diferir del camino sin fusionar (el mismo tamaño que al cambiar el ubatch). Desactivado ejecuta el camino de upstream.",
+            "options_localai_fa_q4_0_rows": "Decodificación de modelos que leen solo algunas celdas de un contexto largo (las capas de atención dispersa de Qwen4) con una caché K/V q4_0: solo las celdas necesarias se convierten a f16 y se ejecuta el kernel MMA disperso, donde el kernel denso leía cada celda. Backport de una pull request abierta de llama.cpp. En GB10, Qwen3.8 Flash-Next IQ3_XXS decodificó un 10% más rápido con un contexto de 32K y un 21% más rápido a 64K; los contextos cortos no cambiaron. Es un kernel distinto del denso, así que una respuesta greedy larga puede divergir tras unas decenas de palabras. Desactivado ejecuta la ruta upstream.",
+            "options_localai_mtp_lookup": "Con una ranura y MTP automático, el modelo verifica las continuaciones copiadas. Vuelve a MTP si no ahorra tiempo.",
+            "options_localai_mmq_group": "Auto selecciona formas compatibles en SM80 o en GPU NVIDIA integradas con capacidad de cómputo 11.0 o posterior. Activado también prueba otras formas y GPU NVIDIA compatibles.",
+            "options_localai_gdn_mma": "Auto incluye SM80, Jetson AGX Orin y Thor. Desactivado mantiene la elección de upstream: el kernel solo se usa donde upstream lo usa.",
+            "options_localai_ssm_conv_prefill": "Lee la entrada y el estado de la convolución en una pasada en modelos de espacio de estados compatibles. Se aplica a lotes de 512 a 2048 tokens por secuencia en SM80, SM120, SM121 y SM110 integrada. En AMD gfx1151 se requieren de 128 a 2048 tokens por secuencia. Desactivado conserva la implementación original.",
+            "options_localai_direct_pack": "Empaqueta la salida de SwiGLU directamente en Q8_1 para la proyección descendente Q5_K. Solo debe estar visible una GB10 o una GPU discreta SM120 con 170 o 188 SM, como la RTX 5090 o RTX PRO 6000 Blackwell Server Edition. En SM120, no defina GGML_CUDA_ENABLE_UNIFIED_MEMORY. Se requieren proyecciones gate y up en NVFP4 nativo, 8 de 256 expertos y microlotes de 2044 o 2048 tokens. Si se desactiva, el empaquetado se realiza por separado.",
+            "options_localai_expert_pf": "Decodificación de modelos de mezcla de expertos: cuando un bloque del kernel matriz-vector conoce su experto, pide a la caché L2 todas las filas de pesos de ese experto antes de leerlas, así el bucle no espera en cada paso. La salida es idéntica bit a bit. Auto solo lo activa en DGX Spark (GB10), donde un modelo 35B-A3B con 3B de parámetros activos decodificó un flujo un 2,3 % más rápido y con cuatro y ocho flujos no cambió; en Jetson Thor fue entre un 0,8 % y un 2,5 % más lento. On lo activa en cualquier GPU NVIDIA. Off ejecuta el código original.",
+            "options_localai_moe_groups": "Modelos de mezcla de expertos con 25 a 128 tokens en un lote (muchos flujos que decodifican o generan borradores a la vez, rondas de verificación de un modelo borrador, fragmentos cortos de prompt): la multiplicación de matrices cuantizada para pocas filas admite hasta 64 tokens en lugar de 24, y la completa usa un mosaico de 16 columnas en lugar de 8. Esto cambia ligeramente la salida numérica, en los últimos bits, en lotes de 25 a 64 tokens. En automático solo se activa en Jetson Thor, donde la decodificación y los borradores con 8 y 16 flujos fueron entre un 2% y un 22% más rápidos y los prompts y la decodificación con un flujo no cambiaron; en DGX Spark (GB10) quedó dentro del ruido. Activado lo usa en cualquier GPU NVIDIA. Desactivado usa la elección de llama.cpp y conserva la salida anterior.",
+            "options_localai_int8_dense": "Lotes de prompt de 128 tokens o más: las proyecciones de atención, de espacio de estados y de salida desde la capa 8 se ejecutan como una multiplicación de matrices int8 en lugar de la cuantizada. Las filas int8 se construyen a partir de los pesos en el primer uso y ocupan unos 1 GiB de memoria de la GPU. Esto cambia la salida numérica: en Qwen4-35B-A3B la divergencia KL media respecto a la salida anterior es 0.012, del orden del cambio que hace el inicio de MMQ de pocas filas del parche 0015, y el token más probable no cambia en 96 de cada 100 posiciones. Automático lo ejecuta solo en Jetson Thor y DGX Spark (GB10), donde un prompt de 16.384 tokens se leyó un 12 % y un 6 % más rápido. Activado lo ejecuta en cualquier GPU NVIDIA desde Ampere, algo que no se midió. Desactivado mantiene la multiplicación cuantizada y la salida anterior.",
+            "options_localai_glue": "Procesamiento del prompt de los modelos Qwen4 (qwen4exp): la norma final de una capa gated delta net, la puerta de salida de una capa de atención completa y el cuantizador q8_1 de la multiplicación matricial que sigue se ejecutan en un solo kernel, y la imagen q8_1 de una entrada de multiplicación se conserva para la siguiente multiplicación que lee el mismo tensor. El resultado no cambia: la salida es idéntica bit a bit. En automático solo se usa en DGX Spark (GB10) y Jetson Thor, donde el procesamiento del prompt fue entre un 3 % y un 6 % más rápido (prompt de 16K: GB10 +6,1 %, Thor +3,6 %) y la decodificación no cambió. Activado lo usa en toda GPU NVIDIA. Desactivado mantiene los nodos de llama.cpp.",
+            "options_localai_gdn_ninfer": "Procesamiento del prompt de modelos con capas gated delta net (16 cabezas de consulta/clave y 32 de valor, como en Qwen3.5 y Qwen4 35B-A3B): un kernel por bloques adaptado de NInfer mantiene el estado en registros y reparte los bloques con un warp productor. Redondea q, k y el bloque de valores a BF16 para los tensor cores, así que la salida cambia ligeramente, en los últimos bits, y una respuesta voraz puede diferir. Automático lo usa en DGX Spark (GB10) y Jetson Thor, donde los prompts de 4K y 16K tokens fueron un 1,7 % a 1,9 % más rápidos en GB10 y cerca de un 5 % en Thor, y la decodificación no cambió. Activado lo usa en cualquier GPU NVIDIA con capacidad de cómputo 8.0 o superior. Desactivado usa los kernels originales y conserva la salida anterior.",
+            "options_localai_int8_dense_wide": "Lotes de prompt de 128 tokens o más: las proyecciones de entrada de atención (attn_qkv, attn_gate, attn_k, attn_v y las proyecciones del indexador) y el experto compartido desde la capa 8 se ejecutan con la multiplicación de matrices int8 de localai_int8_dense, en lugar de la cuantizada. Un modelo cuyo archivo guarda attn_qkv y attn_gate como tensores separados, como el archivo NVFP4 público de Qwen4-35B-A3B, es el que más gana. Esto cambia la salida numérica: en Qwen4-35B-A3B la divergencia KL media respecto a la salida por defecto es 0,039 con contexto de 4K y 0,053 con 16K, con el mismo token principal en el 93,4 % y el 93,4 % de las posiciones, lo mismo que produce solo cambiar el tamaño de lote sobre el mismo texto (0,040 y 0,053). Un prompt de 4096 tokens se leyó un 4,5 % más rápido y uno de 16.384 tokens un 4,0 % más rápido en DGX Spark (GB10). Desactivado por defecto; Activado lo ejecuta en cualquier GPU NVIDIA desde Ampere. Requiere que localai_int8_dense esté activado o en Automático para la GPU.",
+            "options_localai_prefill_fusion": "Procesamiento del prompt en GPU NVIDIA: un kernel hace el trabajo de varios nodos del grafo y escribe la entrada cuantizada de la siguiente multiplicación de matrices, así que se omite el paso de cuantización aparte. La salida es idéntica bit a bit; Automático lo ejecuta en DGX Spark (GB10) y Jetson Thor, y la fusión de autoprueba solo se ejecuta cuando la opción está activada.",
+            "options_localai_ext_hc_pre": "Lectura de prompts de modelos Qwen4 cuya mezcla de hiperconexión guarda los pesos down e inject como dos tensores (el formato del archivo NVFP4 público): la norma, las dos multiplicaciones de matrices, la compuerta y la mezcla de flujos se ejecutan como una sola operación que emite el constructor del grafo del modelo, de modo que la mezcla lee el flujo una vez. La salida es idéntica bit a bit a la de los nodos de llama.cpp. Auto la ejecuta en DGX Spark (GB10) y Jetson Thor, donde los prompts de 4K y 16K tokens se leyeron un 19 % y un 5 % más rápido y la decodificación no cambió. On la ejecuta en cualquier GPU NVIDIA. Off usa los nodos de llama.cpp. Los archivos que guardan los pesos down e inject en un solo tensor no cambian con este interruptor: conservan la fusión del interruptor hc_norm.",
+            "options_localai_nvfp4_mmvq_geom": "Velocidad de respuesta de los modelos de mezcla de expertos cuyos expertos se guardan como NVFP4 (el archivo NVFP4 público de Qwen4-35B-A3B), token a token: un warp lee una fila de una matriz de expertos, mientras que el kernel original hace que dos o cuatro warps compartan un bloque de filas, de modo que las lecturas de pesos se acercan al ancho de banda de la memoria. La suma de cada fila se hace en el mismo orden, así que la salida es idéntica bit a bit (mismos logits y mismo texto voraz en DGX Spark y Jetson Thor). Auto lo ejecuta en DGX Spark (GB10) y Jetson Thor, donde la decodificación con un flujo sin modelo borrador fue entre un 3% y un 4% más rápida en GB10 y un 19% más rápida en Thor, en todas las rondas, y entre un 3% y un 5% (GB10) y entre un 2% y un 8% (Thor) con borradores MTP. Las filas de más de 2048 columnas mantienen el kernel original. Activado lo ejecuta en toda GPU NVIDIA. Desactivado ejecuta el kernel original. La RTX 5090 mantiene el kernel original salvo que la opción esté activada.",
+            "options_localai_ngram_auto": "Sin modelo borrador ni MTP, el servidor propone tokens a partir del propio texto: copia lo que siguió la última vez que aparecieron las palabras actuales, y el modelo comprueba cada token propuesto, así que la salida es la misma. Mide lo que cuesta proponer y lo detiene donde no compensa, por lo que los modelos que se ejecutan en parte desde disco no pierden nada. En GB10 con Qwen3-8B y 1 flujo, las respuestas que repiten su entrada (ediciones de código, citas) fueron de 2,7 a 5,4 veces más rápidas; el resto del texto quedó a menos de un 1 % de la velocidad sin esto. Un modelo con spec_type: none nunca recibe este borrador, aunque este interruptor esté activado. Desactivado mantiene el comportamiento de llama.cpp: sin modelo borrador no se propone nada."
+        },
+        "fieldHints": {
+            "options_localai_mmq_stream_k_order": "El modelo empieza a responder algo antes con prompts largos; en Automático solo se usa en NVIDIA GB10 (DGX Spark). Desactívalo si necesitas resultados idénticos a los de no usarlo, porque pueden variar muy poco.",
+            "options_localai_fa_ncols2": "Algunos modelos, como Qwen3-14B, leen antes tu prompt; en Automático solo se usa en NVIDIA GB10 (DGX Spark). Desactívalo si los prompts van más lentos, algo posible en otras tarjetas NVIDIA.",
+            "options_localai_pdl_stage": "Las respuestas se escriben más rápido, con resultados idénticos.",
+            "options_localai_mmq_few_start": "Las respuestas son más rápidas cuando hay unas pocas peticiones a la vez en NVIDIA GB10 o Thor.",
+            "options_localai_moe_group_small": "Los modelos mixture-of-experts como gpt-oss responden antes cuando hay varias peticiones a la vez. Déjalo en Automático: solo se usa donde se midió más rápido, y Activado puede ir más lento en otros casos.",
+            "options_localai_drop_page_cache": "Donde el procesador y la GPU comparten memoria, cabe un modelo o contexto más grande. Desactívalo si recargas a menudo el mismo modelo y quieres que arranque antes.",
+            "options_localai_fast_sample": "Las respuestas se escriben algo más rápido, eligiendo las mismas palabras.",
+            "options_localai_graph_arenas": "Las respuestas llegan algo antes, sobre todo con un modelo borrador.",
+            "options_localai_split_gate": "El modo automático usa este bucle en Jetson Thor y para filas densas Q4_K de 1536 valores o Q3_K o IQ4_XS de 2048 valores en NVIDIA Ampere o posterior.",
+            "options_localai_small_k_inclusive": "Algunos modelos pequeños, como Qwen2.5-3B, escriben las respuestas claramente más rápido en NVIDIA Jetson Thor, con resultados idénticos. Automático lo usa solo allí.",
+            "options_localai_mmvq_geom": "Los modelos de mezcla de expertos con pesos Q5_K, Q6_K y Q8_0 decodifican unos pocos puntos porcentuales más rápido en NVIDIA Jetson Thor. Automático lo usa solo ahí. La decodificación simple puede diferir en los últimos bits de un resultado; con 0 se desactiva.",
+            "options_localai_li_small_tile": "Los modelos Qwen4 escriben las respuestas un poco más rápido en DGX Spark y NVIDIA Jetson Thor cuando hay varias peticiones a la vez, sobre todo con chats largos. Automático lo usa solo allí.",
+            "options_localai_hc_norm": "Los modelos Qwen4 leen prompts largos un poco más rápido en DGX Spark y NVIDIA Jetson Thor, con la misma salida. Automático lo usa solo ahí.",
+            "options_localai_rdna35_q6k_mmq": "Los prompts se leen antes con archivos Q6_K en gráficos AMD RDNA3.5, como Strix Halo. La salida puede diferir ligeramente, en los últimos bits.",
+            "options_localai_rdna35_fa_wmma_nogqa": "Algunos modelos, como OLMoE, leen los prompts algo antes en gráficos AMD RDNA3.5.",
+            "options_localai_metal_moe_fewrow": "Los modelos mixture-of-experts en formato Q8_0 responden antes a muchas peticiones en GPU Apple.",
+            "options_localai_metal_fa_gqa": "En GPU Apple las respuestas son más rápidas cuando el chat o documento es largo.",
+            "options_localai_moe_stream": "Los modelos mixture-of-experts que funcionan en parte desde disco leen antes los prompts y usan menos memoria.",
+            "options_localai_moe_prefetch": "Los modelos mixture-of-experts que funcionan en parte desde disco leen antes los prompts, con la misma memoria.",
+            "options_localai_moe_cache_preload": "Los primeros prompts de los modelos mixture-of-experts con una caché MoE se leen antes, con unos segundos más de carga.",
+            "options_localai_mmq_fused_iq": "Los modelos de mezcla de expertos en los formatos IQ2 e IQ3 leen los prompts unos pocos por ciento antes en gráficos NVIDIA. En una decisión muy ajustada las palabras elegidas pueden diferir, como con cualquier cambio del tamaño de lote.",
+            "options_localai_fa_q4_0_rows": "Con una caché K/V q4_0, los contextos largos se decodifican entre un 10% y un 20% más rápido en gráficas NVIDIA. En un caso muy ajustado las palabras elegidas pueden diferir.",
+            "options_localai_mtp_lookup": "Puede acelerar la copia de fragmentos largos.",
+            "options_localai_mmq_group": "Puede acelerar la lectura de la entrada.",
+            "options_localai_gdn_mma": "El texto puede cambiar incluso con decodificación voraz.",
+            "options_localai_ssm_conv_prefill": "Puede acelerar el procesamiento de la entrada en modelos compatibles.",
+            "options_localai_direct_pack": "Evita un paso de empaquetado en las solicitudes compatibles.",
+            "options_localai_expert_pf": "Los modelos de expertos decodifican algo más rápido en DGX Spark, con el mismo resultado. El modo automático solo lo usa ahí.",
+            "options_localai_moe_groups": "Los modelos de mezcla de expertos decodifican y generan borradores más rápido con muchos flujos en Jetson Thor. La salida cambia ligeramente, en los últimos bits. El modo automático solo lo usa allí.",
+            "options_localai_int8_dense": "Los prompts largos se leen más rápido en Jetson Thor y DGX Spark. La salida cambia ligeramente. Automático lo usa solo allí.",
+            "options_localai_glue": "El procesamiento del prompt de los modelos Qwen4 es algo más rápido en DGX Spark y Jetson Thor. El resultado no cambia. El modo automático solo lo usa allí.",
+            "options_localai_gdn_ninfer": "Los prompts de modelos con gated delta net van más rápido en DGX Spark y Jetson Thor. La salida cambia ligeramente, en los últimos bits. El modo automático lo usa solo allí.",
+            "options_localai_int8_dense_wide": "Los prompts largos se leen más rápido. La salida cambia un poco. Desactivado por defecto; Máximo lo activa.",
+            "options_localai_prefill_fusion": "Los prompts pueden procesarse algo más rápido en GPU NVIDIA, con la misma salida. Automático lo usa en DGX Spark y Jetson Thor.",
+            "options_localai_ext_hc_pre": "Los prompts de Qwen4 con pesos de mezcla separados se leen más rápido en DGX Spark y Jetson Thor. El resultado no cambia. Automático solo lo usa allí.",
+            "options_localai_nvfp4_mmvq_geom": "Las respuestas de los modelos Qwen4 con expertos NVFP4 salen más rápido en DGX Spark y Jetson Thor. El resultado no cambia. Automático lo usa solo ahí.",
+            "options_localai_ngram_auto": "Las respuestas que repiten texto del prompt, como ediciones de código y citas, llegan antes; las demás no se vuelven más lentas.",
+            "options_fit_stream": "Qué hacer cuando el modelo no cabe en la memoria del sistema. Automático lee los expertos del SSD solo cuando el modelo no cabe en la memoria. Activado los lee siempre del SSD. Desactivado se niega a cargar un modelo así, con un error claro, en lugar de leer del SSD. El valor predeterminado de toda la instancia es la variable de entorno LOCALAI_FIT_STREAM, y este ajuste tiene prioridad. El streaming solo lee del SSD y nunca escribe en él."
+        },
+        "hardware": "Solo cambia {{hardware}}. En otro hardware este ajuste no hace nada.",
+        "patches": {
+            "environment": {
+                "off": "El entorno del servidor lo fija en Desactivado ({{env}}). El ajuste del modelo no tiene efecto.",
+                "on": "El entorno del servidor lo fija en Activado ({{env}}). El ajuste del modelo no tiene efecto."
+            },
+            "backToAutomatic": "Volver a Automático",
+            "override": {
+                "off": "Desactivado para este modelo.",
+                "on": "Activado para este modelo."
+            },
+            "auto": {
+              "plain": "Automático",
+              "unused": "Automático: no se usa aquí",
+              "unusedMmap": "Automático: no se usa con mmap",
+              "onTypes": "Automático: activado para {{types}}",
+              "offHardware": "Automático: desactivado en este hardware",
+              "onHardware": "Automático: activado en este hardware",
+              "offGpu": "Automático: desactivado en esta GPU",
+              "onGpu": "Automático: activado en esta GPU"
+            },
+            "notLoaded": "Cargue el modelo para ver qué se aplica a esta GPU.",
+            "memory": {
+                "separate": "{{name}}, memoria de GPU propia",
+                "shared": "{{name}}, memoria compartida"
+            },
+            "detected": "Detectado: {{devices}}",
+            "mmapNote": "No se usa porque el archivo del modelo está mapeado en memoria (mmap). Solo libera memoria cuando el modelo se lee en memoria."
+        },
+        "speed": {
+                "title": "Velocidad",
+                "plain": "Usar llama.cpp original sin cambios",
+                "noReport": "El modelo cargado no informó qué usa su hardware.",
+                "rows": {
+                    "prompts": "Prompts más rápidos",
+                    "replies": "Respuestas más rápidas",
+                    "larger_than_memory": "Mayor que la memoria"
+                },
+                "levels": {
+                    "off": "Desactivado",
+                    "auto": "Automático",
+                    "max": "Máximo"
+                },
+                "line": {
+                    "off": "Desactivado: todos los pasos de esta fila están apagados, como en llama.cpp original.",
+                    "auto": "Automático: {{count}} pasos activos para este hardware.",
+                    "autoChanges": "Automático: {{count}} pasos activos para este hardware. Algunos cambian ligeramente la salida.",
+                    "autoNone": "Automático: ningún paso se aplica a este hardware.",
+                    "autoUnknown": "Automático: hasta {{count}} pasos, cada uno en el hardware donde midió más rápido.",
+                    "custom": "Personalizada: {{count}} pasos están fijados uno a uno en Avanzado. Elige un nivel para sustituirlos."
+                },
+                "quality": {
+                    "prompts": "La salida difiere un poco: KL media de 0,006 a 0,014 frente a la ruta exacta, mismo token principal en el 96 % al 98 % de las posiciones; la multiplicación de matrices int8 más amplia añade un cambio del tamaño del que produce cambiar el tamaño de lote (Qwen4-35B-A3B).",
+                    "replies": "La salida puede diferir en los últimos bits, y una respuesta voraz puede diferir; la mejora se midió solo en Jetson Thor y GB10."
+                },
+                "qualityOf": {
+                    "localai_mmq_stream_k_order": "Los bloques se suman en otro orden, así que los últimos dígitos difieren; en una prueba de Qwen4 en una RTX 5090 solo coincidieron 2 de 18 respuestas voraces.",
+                    "localai_fa_ncols2": "Un ancho de bloque distinto; en una prueba en una RTX 5090 un prompt de 63 tokens dio la misma respuesta, y los prompts más largos coincidieron en los primeros 20 y 61 tokens.",
+                    "localai_mmq_few_start": "KL media de 0,012 frente a la ruta anterior y el mismo token principal en cerca del 96 % de las posiciones, el tamaño de un cambio de forma del lote (Qwen4-35B-A3B).",
+                    "localai_moe_group_small": "No hay registrada ninguna comparación de su salida con el kernel original.",
+                    "localai_mmvq_geom": "La suma de una fila se hace en otro orden, así que la decodificación normal puede diferir en los últimos bits; la salida con MTP fue idéntica.",
+                    "localai_li_small_tile": "Las claves se redondean a media precisión para 2 a 7 tokens, así que los resultados voraces pueden diferir; visto en GB10 con MTP a 8K y 100K.",
+                    "localai_rdna35_q6k_mmq": "Los últimos bits pueden diferir, así que un texto voraz puede divergir tras unas decenas de tokens.",
+                    "localai_rdna35_fa_wmma_nogqa": "No hay registrada ninguna comparación de su salida con el kernel original.",
+                    "localai_metal_moe_fewrow": "No hay registrada ninguna comparación de su salida con el kernel original.",
+                    "localai_metal_fa_gqa": "No hay registrada ninguna comparación de su salida con el kernel original.",
+                    "localai_mmq_fused_iq": "Los últimos dígitos pueden diferir de la ruta sin fusionar, el tamaño de un cambio de ubatch; no hay cifra de KL registrada.",
+                    "localai_fa_q4_0_rows": "Un kernel distinto del denso, así que una respuesta voraz larga puede divergir tras unas decenas de tokens.",
+                    "localai_gdn_mma": "Las respuestas voraces a prompts de código de 4K difirieron en las tres ejecuciones emparejadas; perplejidad +0,080 % en una prueba.",
+                    "localai_moe_groups": "No es idéntico bit a bit para lotes de 25 a 64 tokens: los últimos bits difieren.",
+                    "localai_int8_dense": "KL media de 0,012 a 0,013 frente a la ruta exacta y el mismo token principal en cerca del 96 % de las posiciones (Qwen4-35B-A3B); 4 de 5 respuestas voraces difirieron en Thor.",
+                    "localai_gdn_ninfer": "KL media de 0,0064 con contexto de 4K y 0,0138 con 16K, el mismo token principal en el 98,3 % y el 96,3 % (Qwen4-35B-A3B).",
+                    "localai_int8_dense_wide": "KL media de 0,039 con contexto de 4K y 0,053 con 16K frente a la salida por defecto, el mismo token principal en el 93,4 % y el 93,4 %; solo cambiar el tamaño de lote da 0,040 y 0,053 sobre el mismo texto (Qwen4-35B-A3B)."
+                },
+                "applied": "{{row}}: {{level}}",
+                "changesOutput": "Cambia la salida",
+                "exact": "Salida exacta",
+                "advanced": "Avanzado: interruptores individuales ({{count}})",
+                "advancedLead": "Cada interruptor es un paso de una fila de arriba. Fijar uno a mano deja su fila en Personalizada.",
+                "otherHardware": "Para un tipo de hardware"
+            }
+    }
+}

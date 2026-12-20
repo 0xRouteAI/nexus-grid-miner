@@ -1,0 +1,29 @@
+{
+  "type": "result",
+  "task_id": "task-emb-1",
+  "ok": true,
+  "latency_ms": 12,
+  "result": {
+    "embeddings": [
+      [
+        0.1,
+        0.2,
+        0.3
+      ]
+    ],
+    "usage": {
+      "prompt_tokens": 4,
+      "total_tokens": 4
+    }
+  },
+  "attempt_id": "att_1",
+  "input_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "output_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+  "model": "bge-m3",
+  "version": "1.0.0",
+  "backend": "tei-embed",
+  "node_id": "miner-01:3f9a2c1b",
+  "nonce": "nonce-abc",
+  "issued_at": "2026-12-01T10:00:05Z",
+  "signature": "0xababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab"
+}

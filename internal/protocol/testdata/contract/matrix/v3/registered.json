@@ -1,0 +1,17 @@
+{
+  "type": "registered",
+  "miner_id": "m1",
+  "wallet": "0x1111111111111111111111111111111111111111",
+  "reputation": 100,
+  "heartbeat_secs": 20,
+  "server_time": 1764583200,
+  "capabilities": [
+    "embedding",
+    "rerank"
+  ],
+  "protocol_version": 3,
+  "features": [
+    "usage",
+    "signed_receipt"
+  ]
+}

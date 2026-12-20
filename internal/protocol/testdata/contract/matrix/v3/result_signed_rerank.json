@@ -1,0 +1,24 @@
+{
+  "type": "result",
+  "task_id": "task-rr-1",
+  "ok": true,
+  "latency_ms": 12,
+  "result": {
+    "results": [
+      {
+        "index": 0,
+        "relevance_score": 0.91
+      }
+    ]
+  },
+  "attempt_id": "att_2",
+  "input_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+  "output_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+  "model": "bge-reranker-v2-m3",
+  "version": "1.0.0",
+  "backend": "tei-rerank",
+  "node_id": "miner-01:3f9a2c1b",
+  "nonce": "nonce-abc",
+  "issued_at": "2026-12-01T10:00:05Z",
+  "signature": "0xababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab"
+}
