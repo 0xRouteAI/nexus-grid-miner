@@ -10,15 +10,7 @@
 services:
   agent:
     profiles: ["bootstrap-disabled"]
-  embeddings:
-    environment:
-      HF_HUB_OFFLINE: "0"
-    networks:
-      - inference
-      - egress
-  reranker:
-    environment:
-      HF_HUB_OFFLINE: "0"
+  localai:
     networks:
       - inference
       - egress

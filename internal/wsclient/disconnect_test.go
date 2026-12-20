@@ -11,7 +11,7 @@ import (
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/config"
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/engine"
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/gpu"
-	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/teitest"
+	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/localaitest"
 	"github.com/gorilla/websocket"
 )
 
@@ -36,23 +36,22 @@ func TestDisconnectWithInflightTasks(t *testing.T) {
 			for i := 0; i < 300; i++ {
 				_ = conn.WriteJSON(map[string]any{
 					"type": "task", "task_id": "t" + string(rune('a'+i%26)),
-					"capability": "embedding", "model": "bge-m3",
-					"payload":     map[string]any{"input": []string{"hello", "world"}},
+					"capability": "chat", "model": "qwen3-8b",
+					"payload":     map[string]any{"messages": []map[string]any{{"role": "user", "content": "hello"}}},
 					"deadline_ms": 10000,
 				})
 			}
 			_ = conn.Close() // drop mid-flight
 		}))
 
-		tei := teitest.New(teitest.Options{Delay: 5 * time.Millisecond})
-		defer tei.Close()
+		localai := localaitest.New(localaitest.Options{Delay: 5 * time.Millisecond})
+		defer localai.Close()
 		cfg := &config.Config{
 			ServerURL:            "ws" + strings.TrimPrefix(srv.URL, "http") + "/ws/miner",
 			Wallet:               "0xTEST000000000000000000000000000000000001",
-			TEIURL:               tei.URL,
-			TEIHealthURL:         tei.URL + "/health",
+			LocalAPIBase:         localai.URL,
 			ProbeTimeoutMS:       2_000,
-			Enabled:              []string{"bge-m3"},
+			Enabled:              []string{"qwen3-8b"},
 			HeartbeatSecs:        20,
 			MaxConcurrentTasks:   2,
 			InferenceTimeoutSecs: 30,

@@ -135,10 +135,9 @@ func New(ctx context.Context, cfg *config.Config, adverts ...protocol.ModelAdver
 		e.routes[key] = route{Advert: advert, Endpoint: endpoint, Health: healthURL}
 	}
 
-	// Embedding, rerank, TTS, image and chat are advertised only when an exact
-	// version is healthy.
+	// TTS, image and chat are advertised only when an exact version is healthy.
 	for _, capability := range []string{
-		protocol.CapEmbedding, protocol.CapRerank, protocol.CapTTS, protocol.CapImage, protocol.CapChat,
+		protocol.CapTTS, protocol.CapImage, protocol.CapChat,
 	} {
 		if e.capabilityHealthy(capability) {
 			name := canonicalModelForCapability(capability)
@@ -177,7 +176,7 @@ func (e *Engine) ModelAdverts() []protocol.ModelAdvert {
 }
 
 // RoutesHealthy re-probes every advertised route's health endpoint. The supervisor rebuilds the engine (dropping dead routes)
-// when this turns false, so a crashed TEI stops receiving work instead of
+// when this turns false, so a crashed backend stops receiving work instead of
 // failing tasks and losing reputation.
 func (e *Engine) RoutesHealthy(ctx context.Context) bool {
 	for _, r := range e.routes {
@@ -214,15 +213,11 @@ func (e *Engine) capabilityHealthy(capability string) bool {
 }
 
 // endpointFor maps a route to its backend base URL. MODEL_ENDPOINTS lets one
-// GPU host several models behind different TEI containers.
+// GPU host several models behind different backend containers.
 func (e *Engine) endpointFor(advert protocol.ModelAdvert) (string, string, bool) {
 	endpoint := ""
 	health := ""
 	switch advert.Capability {
-	case protocol.CapEmbedding:
-		endpoint, health = e.cfg.TEIURL, e.cfg.TEIHealthURL
-	case protocol.CapRerank:
-		endpoint, health = e.cfg.RerankURL, e.cfg.RerankHealthURL
 	case protocol.CapTTS:
 		endpoint, health = e.cfg.TTSURL, e.cfg.TTSHealthURL
 	case protocol.CapImage:
@@ -247,69 +242,18 @@ func (e *Engine) endpointFor(advert protocol.ModelAdvert) (string, string, bool)
 }
 
 // verifyModelInfo checks the backend-specific identity endpoint against the
-// catalog's model_ref (or the TEI_*/IMAGE_MODEL_ID default when the catalog
-// omits it): TEI and image backends report their loaded checkpoint, while the
-// TTS check is the optional /v1/models family check.
+// catalog's model_ref: the image backend reports its loaded checkpoint,
+// while the TTS check is the optional /v1/models family check. Chat model
+// names are operator configured, so health is the only contract there.
 func (e *Engine) verifyModelInfo(ctx context.Context, advert protocol.ModelAdvert, endpoint string) error {
 	switch advert.Capability {
 	case protocol.CapTTS:
 		return e.verifyTTSModel(ctx, advert, endpoint)
 	case protocol.CapImage:
 		return e.verifyImageModel(ctx, advert, endpoint)
-	case protocol.CapChat:
-		// The local model name is operator configured (vLLM --served-model-name,
-		// llama.cpp alias, ...). Health already checks GET /v1/models; do not
-		// require it to equal a HuggingFace repo id from the catalog.
+	default:
 		return nil
 	}
-
-	expected := strings.TrimSpace(advert.ModelRef)
-	if expected == "" {
-		expected = e.expectedModelRef(advert.Capability)
-	}
-	if expected == "" {
-		return nil // unknown capability: the health probe is the only contract
-	}
-
-	probeCtx, cancel := context.WithTimeout(ctx, time.Duration(e.cfg.ProbeTimeoutMS)*time.Millisecond)
-	defer cancel()
-	req, err := http.NewRequestWithContext(probeCtx, http.MethodGet,
-		strings.TrimRight(endpoint, "/")+"/info", nil)
-	if err != nil {
-		return fmt.Errorf("build TEI /info request: %w", err)
-	}
-	resp, err := e.client.Do(req)
-	if err != nil {
-		return fmt.Errorf("calling TEI /info: %w", err)
-	}
-	defer resp.Body.Close()
-
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
-	if err != nil {
-		return fmt.Errorf("reading TEI /info: %w", err)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("TEI /info returned HTTP %d: %s",
-			resp.StatusCode, protocol.Truncate(string(raw), 200))
-	}
-	var info struct {
-		ModelID string `json:"model_id"`
-		ID      string `json:"id"`
-	}
-	if err := json.Unmarshal(raw, &info); err != nil {
-		return fmt.Errorf("TEI /info is not valid JSON: %w", err)
-	}
-	got := strings.TrimSpace(info.ModelID)
-	if got == "" {
-		got = strings.TrimSpace(info.ID)
-	}
-	if got == "" {
-		return fmt.Errorf("TEI /info did not report a model id")
-	}
-	if !strings.EqualFold(got, expected) {
-		return fmt.Errorf("TEI serves %q, catalog expects %q", got, expected)
-	}
-	return nil
 }
 
 // shouldVerifyModelInfo decides whether a capability gets an identity check.
@@ -444,17 +388,6 @@ func checkpointChoices(spec json.RawMessage) ([]string, error) {
 	return nil, fmt.Errorf("ComfyUI ckpt_name has an unexpected shape")
 }
 
-func (e *Engine) expectedModelRef(capability string) string {
-	switch capability {
-	case protocol.CapEmbedding:
-		return e.cfg.TEIModelID
-	case protocol.CapRerank:
-		return e.cfg.RerankModelID
-	default:
-		return ""
-	}
-}
-
 func (e *Engine) has(model string) bool {
 	for _, item := range e.capabilities {
 		if item == model {
@@ -559,7 +492,7 @@ func (e *Engine) executeInner(ctx context.Context, task Task) (any, error) {
 	endpoint := ""
 	capability := task.Capability
 	model := task.Model
-	// modelRef is the catalog's backend-side identity (TEI /info id, ComfyUI
+	// modelRef is the catalog's backend-side identity (ComfyUI
 	// checkpoint); it is resolved from the matched route.
 	modelRef := ""
 
@@ -608,16 +541,6 @@ func (e *Engine) executeInner(ctx context.Context, task Task) (any, error) {
 	}
 
 	switch capability {
-	case protocol.CapEmbedding:
-		if endpoint == "" {
-			endpoint = e.cfg.TEIURL
-		}
-		return e.embeddingAt(ctx, endpoint, task.Payload)
-	case protocol.CapRerank:
-		if endpoint == "" {
-			endpoint = e.cfg.RerankURL
-		}
-		return e.rerankAt(ctx, endpoint, task.Payload)
 	case protocol.CapTTS:
 		if endpoint == "" {
 			endpoint = e.cfg.TTSURL
@@ -875,10 +798,6 @@ func (e *Engine) chatStream(ctx context.Context, endpoint, modelRef, fallbackMod
 
 func canonicalModelForCapability(capability string) string {
 	switch capability {
-	case protocol.CapEmbedding:
-		return protocol.ModelEmbedding
-	case protocol.CapRerank:
-		return protocol.ModelRerank
 	case protocol.CapTTS:
 		return protocol.ModelTTS
 	case protocol.CapImage:
@@ -886,170 +805,6 @@ func canonicalModelForCapability(capability string) string {
 	default:
 		return ""
 	}
-}
-
-// ---------------------------------------------------------------------------
-// Real backends
-// ---------------------------------------------------------------------------
-
-func (e *Engine) embeddingAt(ctx context.Context, endpoint string, payload json.RawMessage) (any, error) {
-	var body map[string]any
-	if err := json.Unmarshal(payload, &body); err != nil {
-		return nil, fmt.Errorf("invalid task payload: %w", err)
-	}
-	inputs, err := embeddingInputs(body)
-	if err != nil {
-		return nil, err
-	}
-
-	reqBody, _ := json.Marshal(map[string]any{"inputs": inputs})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		strings.TrimRight(endpoint, "/")+"/embed", bytes.NewReader(reqBody))
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("content-type", "application/json")
-
-	resp, err := e.client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("calling TEI /embed: %w", err)
-	}
-	defer resp.Body.Close()
-
-	raw, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("reading TEI response: %w", err)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("TEI returned HTTP %d: %s", resp.StatusCode, protocol.Truncate(string(raw), 500))
-	}
-
-	vectors, err := parseEmbeddingResponse(raw)
-	if err != nil {
-		return nil, err
-	}
-	if len(vectors) != len(inputs) {
-		return nil, fmt.Errorf("TEI returned %d vector(s) for %d input(s)", len(vectors), len(inputs))
-	}
-
-	return map[string]any{
-		"embeddings": vectors,
-		"usage":      usageForInputs(inputs),
-	}, nil
-}
-
-func (e *Engine) rerankAt(ctx context.Context, endpoint string, payload json.RawMessage) (any, error) {
-	var body struct {
-		Query     string   `json:"query"`
-		Documents []string `json:"documents"`
-	}
-	if err := json.Unmarshal(payload, &body); err != nil {
-		return nil, fmt.Errorf("invalid rerank payload: %w", err)
-	}
-	query := strings.TrimSpace(body.Query)
-	if query == "" {
-		return nil, fmt.Errorf("rerank payload is missing query")
-	}
-	if len(body.Documents) == 0 {
-		return nil, fmt.Errorf("rerank payload is missing documents")
-	}
-	if len(body.Documents) > 200 {
-		return nil, fmt.Errorf("at most 200 rerank documents are supported")
-	}
-	for index, doc := range body.Documents {
-		if strings.TrimSpace(doc) == "" {
-			return nil, fmt.Errorf("rerank document #%d must be a non-empty string", index)
-		}
-		if len([]rune(doc)) > 8192 {
-			return nil, fmt.Errorf("rerank document #%d exceeds 8192 characters", index)
-		}
-	}
-
-	reqBody, _ := json.Marshal(map[string]any{
-		"query":    body.Query,
-		"texts":    body.Documents,
-		"truncate": true,
-	})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		strings.TrimRight(endpoint, "/")+"/rerank", bytes.NewReader(reqBody))
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("content-type", "application/json")
-
-	resp, err := e.client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("calling TEI /rerank: %w", err)
-	}
-	defer resp.Body.Close()
-
-	raw, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("reading TEI rerank response: %w", err)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("TEI rerank returned HTTP %d: %s", resp.StatusCode, protocol.Truncate(string(raw), 500))
-	}
-
-	results, err := parseRerankResponse(raw, len(body.Documents))
-	if err != nil {
-		return nil, err
-	}
-	return map[string]any{"results": results}, nil
-}
-
-type teiRerankItem struct {
-	Index          int      `json:"index"`
-	Score          *float64 `json:"score"`
-	RelevanceScore *float64 `json:"relevance_score"`
-}
-
-// parseRerankResponse accepts TEI's top-level array or an object wrapper with a
-// `results` key, then validates index range, uniqueness and finite scores. The
-// server re-validates independently; this only stops obviously broken
-// backend output from leaving the machine.
-func parseRerankResponse(raw []byte, documentCount int) ([]map[string]any, error) {
-	var items []teiRerankItem
-	if err := json.Unmarshal(raw, &items); err != nil {
-		var wrapper struct {
-			Results []teiRerankItem `json:"results"`
-		}
-		if err := json.Unmarshal(raw, &wrapper); err != nil {
-			return nil, fmt.Errorf("TEI rerank response is not a JSON array of results")
-		}
-		items = wrapper.Results
-	}
-	if len(items) == 0 {
-		return nil, fmt.Errorf("TEI rerank returned no results")
-	}
-	if len(items) > documentCount {
-		return nil, fmt.Errorf("TEI rerank returned %d results for %d documents", len(items), documentCount)
-	}
-
-	seen := make(map[int]bool, len(items))
-	out := make([]map[string]any, 0, len(items))
-	for _, item := range items {
-		if item.Index < 0 || item.Index >= documentCount {
-			return nil, fmt.Errorf("TEI rerank index %d is out of range", item.Index)
-		}
-		if seen[item.Index] {
-			return nil, fmt.Errorf("TEI rerank returned duplicate index %d", item.Index)
-		}
-		seen[item.Index] = true
-
-		score := item.Score
-		if item.RelevanceScore != nil {
-			score = item.RelevanceScore
-		}
-		if score == nil {
-			return nil, fmt.Errorf("TEI rerank result %d has no score", item.Index)
-		}
-		if isNaN(*score) || isInf(*score) || *score < 0 || *score > 1 {
-			return nil, fmt.Errorf("TEI rerank result %d has an invalid score", item.Index)
-		}
-		out = append(out, map[string]any{"index": item.Index, "relevance_score": *score})
-	}
-	return out, nil
 }
 
 // ---------------------------------------------------------------------------
@@ -1567,103 +1322,4 @@ func (e *Engine) probe(ctx context.Context, enabled bool, url string) bool {
 		return false
 	}
 	return true
-}
-
-func embeddingInputs(body map[string]any) ([]string, error) {
-	raw, ok := body["input"]
-	if !ok {
-		return nil, fmt.Errorf("embedding payload is missing input")
-	}
-
-	switch v := raw.(type) {
-	case string:
-		return []string{v}, nil
-	case []any:
-		inputs := make([]string, 0, len(v))
-		for _, item := range v {
-			s, ok := item.(string)
-			if !ok {
-				return nil, fmt.Errorf("embedding input must be strings, not token arrays")
-			}
-			inputs = append(inputs, s)
-		}
-		if len(inputs) == 0 {
-			return nil, fmt.Errorf("embedding input must not be empty")
-		}
-		if len(inputs) > 64 {
-			return nil, fmt.Errorf("at most 64 embedding inputs are supported")
-		}
-		return inputs, nil
-	default:
-		return nil, fmt.Errorf("embedding input must be a string or an array of strings")
-	}
-}
-
-// parseEmbeddingResponse accepts TEI's `[[...]]`, a single `[...]`, or any
-// object with an `embeddings` key.
-func parseEmbeddingResponse(raw []byte) ([][]float64, error) {
-	var direct [][]float64
-	if err := json.Unmarshal(raw, &direct); err == nil {
-		if err := validateVectors(direct); err != nil {
-			return nil, err
-		}
-		return direct, nil
-	}
-
-	var single []float64
-	if err := json.Unmarshal(raw, &single); err == nil {
-		vectors := [][]float64{single}
-		if err := validateVectors(vectors); err != nil {
-			return nil, err
-		}
-		return vectors, nil
-	}
-
-	var wrapper struct {
-		Embeddings [][]float64 `json:"embeddings"`
-	}
-	if err := json.Unmarshal(raw, &wrapper); err == nil && wrapper.Embeddings != nil {
-		if err := validateVectors(wrapper.Embeddings); err != nil {
-			return nil, err
-		}
-		return wrapper.Embeddings, nil
-	}
-
-	return nil, fmt.Errorf("TEI response is missing a numeric embedding array")
-}
-
-func validateVectors(vectors [][]float64) error {
-	if len(vectors) == 0 {
-		return fmt.Errorf("TEI returned zero vectors")
-	}
-	for _, vector := range vectors {
-		if len(vector) == 0 || len(vector) > 8192 {
-			return fmt.Errorf("TEI vector has invalid dimensions")
-		}
-		for _, v := range vector {
-			if isNaN(v) || isInf(v) {
-				return fmt.Errorf("TEI vector contains a non-finite value")
-			}
-		}
-	}
-	return nil
-}
-
-func isNaN(v float64) bool { return v != v }
-func isInf(v float64) bool {
-	return v > 1.7976931348623157e308 || v < -1.7976931348623157e308
-}
-
-// usageForInputs estimates token usage (about four characters per token). The
-// server bills embeddings by its own count; this is informational.
-func usageForInputs(inputs []string) map[string]int64 {
-	var tokens int64
-	for _, input := range inputs {
-		n := int64(len([]rune(input)) / 4)
-		if n < 1 {
-			n = 1
-		}
-		tokens += n
-	}
-	return map[string]int64{"prompt_tokens": tokens, "total_tokens": tokens}
 }

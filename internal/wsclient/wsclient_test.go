@@ -11,7 +11,7 @@ import (
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/config"
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/engine"
 	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/gpu"
-	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/teitest"
+	"github.com/0xRouteAI/nexus-grid-miner/agent-go/internal/localaitest"
 	"github.com/gorilla/websocket"
 )
 
@@ -59,15 +59,14 @@ func TestRunOnceSurvivesIdleReadWindow(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	tei := teitest.New(teitest.Options{})
-	defer tei.Close()
+	localai := localaitest.New(localaitest.Options{})
+	defer localai.Close()
 	cfg := &config.Config{
 		ServerURL:            "ws" + strings.TrimPrefix(srv.URL, "http") + "/ws/miner",
 		Wallet:               "0xTEST000000000000000000000000000000000001",
-		TEIURL:               tei.URL,
-		TEIHealthURL:         tei.URL + "/health",
+		LocalAPIBase:         localai.URL,
 		ProbeTimeoutMS:       2_000,
-		Enabled:              []string{"bge-m3"},
+		Enabled:              []string{"qwen3-8b"},
 		HeartbeatSecs:        20,
 		MaxConcurrentTasks:   4,
 		InferenceTimeoutSecs: 150,

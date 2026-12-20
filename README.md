@@ -1,6 +1,6 @@
 # nexus-agent（矿工端仓）
 
-Nexus Grid 矿工端：`agent-go`，通过 `/ws/miner`（protocol v3）连接前后端仓的 nexus-miner，后端接 LocalAI / TEI。
+Nexus Grid 矿工端：`agent-go`，通过 `/ws/miner`（protocol v3）连接前后端仓的 nexus-miner。所有聊天模型走 LocalAI（`LOCAL_API_BASE`，OpenAI 兼容接口）；embedding/rerank 已移除。
 
 | 目录 | 说明 |
 |---|---|
